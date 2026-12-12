@@ -5,7 +5,7 @@ Plataforma privada que investiga oportunidades, construye páginas web gratuitas
 ## Instalar en un VPS de Hostinger
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/adrianalexandersantos-bit/webfactory-ai/main/deploy/bootstrap.sh | bash
+curl -fsSL https://raw.githubusercontent.com/adrianalexandersantos-bit/Fabricadepaginasweb/main/deploy/bootstrap.sh | bash
 ```
 
 Al terminar, el instalador muestra un enlace para crear su usuario y seguir el asistente: Claude, dominio, Google Analytics, Search Console y AdSense. Detalles y repositorio privado: [docs/DEPLOY.md](docs/DEPLOY.md).

@@ -12,19 +12,19 @@ Resultado: un enlace privado `https://…` a su panel. Ahí un asistente le guí
 En hPanel, abra **VPS → Gestionar → Terminal del navegador** (o entre con `ssh root@IP_DEL_VPS`) y pegue:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/adrianalexandersantos-bit/webfactory-ai/main/deploy/bootstrap.sh | bash
+curl -fsSL https://raw.githubusercontent.com/adrianalexandersantos-bit/Fabricadepaginasweb/main/deploy/bootstrap.sh | bash
 ```
 
 **Si el repositorio es privado**, cree antes un token de solo lectura:
 
 1. Entre en GitHub → Settings → Developer settings → **Fine-grained tokens** → *Generate new token*.
-2. En *Repository access* elija solo `webfactory-ai` y en *Permissions* dé **Contents: Read-only**.
+2. En *Repository access* elija solo `Fabricadepaginasweb` y en *Permissions* dé **Contents: Read-only**.
 
 Después pegue:
 
 ```bash
 export GITHUB_TOKEN=github_pat_SU_TOKEN
-curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" https://raw.githubusercontent.com/adrianalexandersantos-bit/webfactory-ai/main/deploy/bootstrap.sh | bash
+curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" https://raw.githubusercontent.com/adrianalexandersantos-bit/Fabricadepaginasweb/main/deploy/bootstrap.sh | bash
 ```
 
 Sin GitHub, también puede subir el paquete `webfactory-ai.tar.gz` con `scp webfactory-ai.tar.gz root@IP_DEL_VPS:/root/` y ejecutar `cd /root && tar xzf webfactory-ai.tar.gz && bash webfactory-ai/deploy/install.sh`.
