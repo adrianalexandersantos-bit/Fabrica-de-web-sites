@@ -20,6 +20,9 @@ after(() => app.close());
 
 test('autenticación obligatoria, login y CSRF', async () => {
   assert.equal((await app.inject({ url: '/api/factory/stats' })).statusCode, 401);
+  const anon = await app.inject({ url: '/api/auth/me' }); // el SPA lo usa para decidir entre login y panel
+  assert.equal(anon.statusCode, 200);
+  assert.deepEqual(anon.json(), { user: null, needs_setup: false });
   const bad = await app.inject({ method: 'POST', url: '/api/auth/login', headers: { 'x-wf-csrf': '1' }, payload: { username: 'admin', password: 'mala' } });
   assert.equal(bad.statusCode, 401);
   const noCsrf = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username: 'admin', password: 'una-contraseña-larga' } });
@@ -114,4 +117,15 @@ test('SSE entrega eventos de actividad en directo', async () => {
   while (!buf.includes('Prueba SSE')) { const { value } = await reader.read(); buf += new TextDecoder().decode(value); }
   assert.match(buf, /event: activity/);
   ctrl.abort();
+});
+
+test('detalle de oportunidad y 404', async () => {
+  const c = await app.inject({ method: 'POST', url: '/api/opportunities', headers: H(), payload: { title: 'Paycheck tax withholding estimator', page_type: 'calculator', category: 'Payroll', country: 'US' } });
+  assert.equal(c.statusCode, 200, c.body);
+  const id = c.json().opportunity.id;
+  const d = await app.inject({ url: `/api/opportunities/${id}`, headers: { cookie } });
+  assert.equal(d.statusCode, 200);
+  assert.equal(d.json().opportunity.title, 'Paycheck tax withholding estimator');
+  assert.ok(Array.isArray(d.json().opportunity.sources) && Array.isArray(d.json().usage));
+  assert.equal((await app.inject({ url: '/api/opportunities/999999', headers: { cookie } })).statusCode, 404);
 });

@@ -1,0 +1,25 @@
+[Unit]
+Description=WebFactory AI (panel, workers y planificador)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=webfactory
+Group=webfactory
+WorkingDirectory=/opt/webfactory-ai
+EnvironmentFile=/opt/webfactory-ai/.env
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning src/server.js
+Restart=always
+RestartSec=5
+# Apagado ordenado: los workers liberan sus tareas y la cola se recupera al reiniciar.
+KillSignal=SIGTERM
+TimeoutStopSec=60
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/webfactory /var/www/sites /home/webfactory/.cache
+
+[Install]
+WantedBy=multi-user.target

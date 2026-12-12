@@ -18,7 +18,7 @@ export default async function (app) {
     try { createUser(req.body.username, req.body.password); } catch (e) { throw badRequest(e.message); }
     return { ok: true };
   });
-  app.get('/api/auth/me', async (req) => ({ user: req.user, needs_setup: !q.get('SELECT 1 FROM users') }));
+  app.get('/api/auth/me', async (req) => ({ user: req.user ? { id: req.user.id, username: req.user.username, role: req.user.role } : null, needs_setup: !q.get('SELECT 1 FROM users') }));
   app.post('/api/auth/logout', async (req, reply) => { logout(req.cookies[COOKIE]); reply.clearCookie(COOKIE, { path: '/' }); return { ok: true }; });
   app.post('/api/auth/password', async (req) => {
     const u = q.get('SELECT * FROM users WHERE id = ?', req.user.id);

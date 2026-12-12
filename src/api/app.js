@@ -33,7 +33,7 @@ export async function buildApp({ logger = false } = {}) {
   app.decorateRequest('user', null);
   app.addHook('preHandler', async (req, reply) => {
     if (!req.url.startsWith('/api/')) return;
-    const open = ['/api/auth/login', '/api/auth/setup', '/api/health'].some(p => req.url.startsWith(p)) || req.url.startsWith('/api/integrations/google/oauth/callback');
+    const open = ['/api/auth/login', '/api/auth/setup', '/api/health'].some(p => req.url.startsWith(p)) || req.url === '/api/auth/me' || req.url.startsWith('/api/integrations/google/oauth/callback');
     if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers['x-wf-csrf'] !== '1') return reply.code(403).send({ error: 'Falta cabecera CSRF' });
     req.user = sessionUser(req.cookies[COOKIE]);
     if (!open && !req.user) return reply.code(401).send({ error: 'No autenticado' });

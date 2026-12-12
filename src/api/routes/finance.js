@@ -4,6 +4,7 @@ import { financeSummary, payments } from '../../finance/finance.js';
 import { lastSuccessfulSync } from '../../integrations/sync-util.js';
 import { metric, round } from '../../lib/metrics.js';
 import { badRequest } from '../app.js';
+import { toAlpha2, countryName, numericId } from '../../analytics/countries.js';
 
 export default async function (app) {
   const range = (req) => { try { return rangeFromQuery(req.query); } catch (e) { throw badRequest(e.message); } };
@@ -27,7 +28,8 @@ export default async function (app) {
       by_domain: q.all(`SELECT a.value domain, d.id domain_id, d.adsense_status, SUM(a.earnings) earnings, SUM(a.impressions) impressions, SUM(a.clicks) clicks, SUM(a.page_views) page_views, CASE WHEN SUM(a.page_views)>0 THEN SUM(a.earnings)*1000.0/SUM(a.page_views) END rpm
         FROM adsense_daily a LEFT JOIN domains d ON d.id=a.domain_id WHERE a.dimension='domain' AND a.date BETWEEN ? AND ? GROUP BY a.value ORDER BY earnings DESC`, r.start, r.end),
       by_country: q.all(`SELECT value country, SUM(earnings) earnings, SUM(impressions) impressions, SUM(clicks) clicks, SUM(page_views) page_views, CASE WHEN SUM(page_views)>0 THEN SUM(earnings)*1000.0/SUM(page_views) END rpm
-        FROM adsense_daily WHERE dimension='country' AND date BETWEEN ? AND ? GROUP BY value ORDER BY earnings DESC LIMIT 100`, r.start, r.end),
+        FROM adsense_daily WHERE dimension='country' AND date BETWEEN ? AND ? GROUP BY value ORDER BY earnings DESC LIMIT 100`, r.start, r.end)
+        .map(c => { const a2 = toAlpha2(c.country) || c.country; return { ...c, country: a2, name: countryName(a2), numeric: numericId(a2) }; }),
       monetization: q.all(`SELECT id, hostname, adsense_status, adsense_status_source, adsense_client_id, (SELECT COUNT(*) FROM pages p WHERE p.domain_id = domains.id AND p.status='published' AND p.adsense_enabled=1) pages_with_ads, (SELECT COUNT(*) FROM pages p WHERE p.domain_id = domains.id AND p.status='published') pages FROM domains`),
       payments: payments(),
       notes: ['La atribución exacta por página no está disponible en AdSense: los valores por página/categoría son estimaciones', 'La aprobación de dominios la decide Google'],

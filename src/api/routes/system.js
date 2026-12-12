@@ -8,7 +8,7 @@ import { runNow } from '../../scheduler/scheduler.js';
 import { enqueue, queueStats } from '../../queue/queue.js';
 import { targetFor } from '../../publish/targets/index.js';
 import { oauthAuthUrl, oauthExchange, SCOPES, clearTokenCache, getAccessToken, gfetch } from '../../integrations/google-auth.js';
-import { lastSync } from '../../integrations/sync-util.js';
+import { lastSync, lastSuccessfulSync } from '../../integrations/sync-util.js';
 import { browserAvailable } from '../../quality/browser.js';
 import { logActivity } from '../../lib/events.js';
 import { config } from '../../config.js';
@@ -122,7 +122,7 @@ export default async function (app) {
     return {
       master_key: hasMasterKey(), secrets, ai: providerStatus(),
       google: { oauth_connected: !!oauth?.refresh_token, oauth_scopes: oauth?.scopes || [], service_account: sa?.client_email || null, redirect_uri: `${config.publicUrl}/api/integrations/google/oauth/callback` },
-      syncs: Object.fromEntries(['ga4', 'gsc', 'adsense', 'gsc_index'].map(s => [s, lastSync(s)])),
+      syncs: Object.fromEntries(['ga4', 'gsc', 'adsense', 'gsc_index'].map(s => [s, { ...(lastSync(s) || {}), last_success: lastSuccessfulSync(s)?.finished_at || null }])),
       domains: q.all('SELECT id, hostname, ga4_measurement_id, ga4_property_id, gsc_site_url, adsense_status, adsense_client_id, publish_target FROM domains').map(d => ({ ...d, publish_target: parseJson(d.publish_target, {}) })),
       browser_tests: await browserAvailable(),
     };

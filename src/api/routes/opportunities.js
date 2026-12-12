@@ -15,6 +15,12 @@ export default async function (app) {
     const rows = q.all(`SELECT o.*, c.name category FROM opportunities o LEFT JOIN categories c ON c.id = o.category_id WHERE ${where.join(' AND ')} ORDER BY o.score DESC, o.id DESC LIMIT 500`, ...p);
     return { items: rows.map(r => ({ ...r, scores: parseJson(r.scores, {}), sources: parseJson(r.sources, []), risks: parseJson(r.risks, []), research: parseJson(r.research) })) };
   });
+  app.get('/api/opportunities/:id', async (req, reply) => {
+    const r = q.get('SELECT o.*, c.name category FROM opportunities o LEFT JOIN categories c ON c.id = o.category_id WHERE o.id = ?', Number(req.params.id));
+    if (!r) return reply.code(404).send({ error: 'No encontrada' });
+    const usage = q.all('SELECT ts, model, operation, cost_usd, web_searches, ok FROM api_usage WHERE opportunity_id = ? ORDER BY id', r.id);
+    return { opportunity: { ...r, scores: parseJson(r.scores, {}), sources: parseJson(r.sources, []), risks: parseJson(r.risks, []), research: parseJson(r.research) }, usage };
+  });
   app.post('/api/opportunities', async (req) => {
     const b = req.body || {};
     if (!b.title || !b.page_type) throw badRequest('title y page_type son obligatorios');
