@@ -15,7 +15,8 @@ BRANCH="${WF_BRANCH:-main}"
 SRC="${WF_SRC:-/opt/webfactory-src}"
 
 [ "$(id -u)" = 0 ] || { echo "Ejecute como root."; exit 1; }
-command -v git >/dev/null || { apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git >/dev/null; }
+export HOME="${HOME:-/root}"
+command -v git >/dev/null || { apt-get -o DPkg::Lock::Timeout=900 update -qq && DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=900 install -y -qq git >/dev/null; }
 
 URL="${WF_REPO_URL:-https://github.com/$REPO.git}"
 AUTH=()

@@ -29,6 +29,9 @@ say() { printf '\n\033[1;33m▶ %s\033[0m\n' "$*"; }
 case "${ID:-}" in ubuntu|debian) ;; *) echo "Sistema no soportado (${ID:-desconocido}). Use la plantilla Ubuntu 24.04 del VPS."; exit 1 ;; esac
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 export DEBIAN_FRONTEND=noninteractive
+export HOME="${HOME:-/root}"
+# En el primer arranque del VPS las actualizaciones automáticas pueden tener apt ocupado: esperar en lugar de fallar.
+echo 'DPkg::Lock::Timeout "900";' > /etc/apt/apt.conf.d/90webfactory-lock
 
 say "Paquetes del sistema"
 apt-get update -qq
@@ -76,7 +79,7 @@ fi
 say "Configuración (.env)"
 SETUP_TOKEN=""
 if [ ! -f .env ]; then
-  SETUP_TOKEN="$(openssl rand -hex 16)"
+  SETUP_TOKEN="${WF_SETUP_TOKEN:-$(openssl rand -hex 16)}"
   cat > .env <<EOF
 NODE_ENV=production
 HOST=127.0.0.1
