@@ -2,15 +2,15 @@
 # WebFactory AI — instalación/actualización en un comando desde GitHub (VPS Ubuntu de Hostinger).
 #
 # Repositorio público:
-#   curl -fsSL https://raw.githubusercontent.com/adrianalexandersantos-bit/Fabricadepaginasweb/main/deploy/bootstrap.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/adrianalexandersantos-bit/Fabrica-de-web-sites/main/deploy/bootstrap.sh | bash
 # Repositorio privado (token de GitHub de solo lectura, ver docs/DEPLOY.md):
 #   export GITHUB_TOKEN=github_pat_...
-#   curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" https://raw.githubusercontent.com/adrianalexandersantos-bit/Fabricadepaginasweb/main/deploy/bootstrap.sh | bash
+#   curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" https://raw.githubusercontent.com/adrianalexandersantos-bit/Fabrica-de-web-sites/main/deploy/bootstrap.sh | bash
 # Opciones del instalador al final:  ... | bash -s -- --panel panel.su-dominio.com
 #
 # Volver a ejecutarlo actualiza a la última versión (conserva .env, datos y sitios).
 set -euo pipefail
-REPO="${WF_REPO:-adrianalexandersantos-bit/Fabricadepaginasweb}"
+REPO="${WF_REPO:-adrianalexandersantos-bit/Fabrica-de-web-sites}"
 BRANCH="${WF_BRANCH:-main}"
 SRC="${WF_SRC:-/opt/webfactory-src}"
 
