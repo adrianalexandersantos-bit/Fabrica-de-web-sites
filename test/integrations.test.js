@@ -15,6 +15,7 @@ import { visitsOverview, organicTraffic, trafficBreakdowns, countryDetail, facto
 import { financeSummary } from '../src/finance/finance.js';
 import { categoryPerformance, scoreOpportunity } from '../src/engine/scoring.js';
 import { growth } from '../src/lib/metrics.js';
+import { discoverGoogle } from '../src/api/routes/setup.js';
 import { resolveRange, ymd, addDays } from '../src/lib/time.js';
 
 const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048, publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs8', format: 'pem' } });
@@ -60,6 +61,10 @@ before(async () => {
       return send(200, { rows: [{ keys: [yday, ...d2.map(d => key[d])], clicks: 7, impressions: 140, ctr: 0.05, position: 8.2 }] });
     }
     if (url.pathname.includes('/webmasters/v3/sites/') && url.pathname.includes('/sitemaps/')) return send(200, {});
+    if (url.pathname === '/www.googleapis.com/webmasters/v3/sites') return send(200, { siteEntry: [{ siteUrl: 'sc-domain:example.com', permissionLevel: 'siteOwner' }, { siteUrl: 'https://otro.net/', permissionLevel: 'siteFullUser' }] });
+    if (url.pathname === '/analyticsadmin.googleapis.com/v1beta/accountSummaries') return send(200, { accountSummaries: [{ displayName: 'Mi cuenta', propertySummaries: [{ property: 'properties/123', displayName: 'Tools' }, { property: 'properties/999', displayName: 'Otro' }] }] });
+    if (url.pathname === '/analyticsadmin.googleapis.com/v1beta/properties/123/dataStreams') return send(200, { dataStreams: [{ webStreamData: { measurementId: 'G-TOOLS1', defaultUri: 'https://tools.example.com' } }] });
+    if (url.pathname === '/analyticsadmin.googleapis.com/v1beta/properties/999/dataStreams') return send(200, { dataStreams: [{ webStreamData: { measurementId: 'G-OTRO99', defaultUri: 'https://otro.net' } }] });
     if (url.pathname === '/searchconsole.googleapis.com/v1/urlInspection/index:inspect') return send(200, { inspectionResult: { indexStatusResult: { verdict: 'PASS', coverageState: 'Submitted and indexed' } } });
     if (url.pathname.startsWith('/adsense.googleapis.com/')) {
       if (auth !== 'Bearer oauth-token') return send(403, { error: { message: 'AdSense requiere OAuth' } });
@@ -175,4 +180,19 @@ test('crecimiento con base cero no produce porcentajes engañosos', () => {
   const g = growth(12, 0);
   assert.equal(g.pct, null); assert.match(g.note, /\+12/);
   assert.equal(growth(15, 10).pct, 50);
+});
+
+test('asistente: descubre propiedades de GA4, Search Console y AdSense y sugiere la asignación por dominio', async () => {
+  const d = await discoverGoogle();
+  assert.equal(d.ga4.properties.length, 2);
+  assert.deepEqual(d.ga4.properties[0].streams, [{ measurement_id: 'G-TOOLS1', uri: 'https://tools.example.com' }]);
+  assert.equal(d.gsc.sites.length, 2);
+  assert.equal(d.adsense.clients[0].id, 'ca-pub-1110000000000000');
+  const tools = q.get(`SELECT id FROM domains WHERE hostname='tools.example.com'`);
+  const sg = d.suggestions.find(x => x.domain_id === tools.id);
+  assert.equal(sg.ga4_property_id, '123');
+  assert.equal(sg.ga4_measurement_id, 'G-TOOLS1');
+  assert.equal(sg.gsc_site_url, 'sc-domain:example.com', 'propiedad de dominio raíz cubre el subdominio');
+  assert.equal(sg.adsense_client_id, 'ca-pub-1110000000000000');
+  assert.equal(sg.adsense_site_state, 'READY');
 });

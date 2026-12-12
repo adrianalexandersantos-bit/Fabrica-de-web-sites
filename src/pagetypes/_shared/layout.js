@@ -38,6 +38,12 @@ export function analyticsSnippet(measurementId) {
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${measurementId}');</script>`;
 }
 
+/** Meta de verificación de propiedad de AdSense: no muestra anuncios; permite que Google revise el sitio. */
+export function adsenseVerifyMeta(clientId) {
+  if (!clientId || !/^ca-pub-\d{10,20}$/.test(clientId)) return '';
+  return `<meta name="google-adsense-account" content="${clientId}">`;
+}
+
 export function adsenseSnippet(clientId) {
   if (!clientId || !/^ca-pub-\d{10,20}$/.test(clientId)) return '';
   return `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${clientId}" crossorigin="anonymous"></script>`;
@@ -81,6 +87,7 @@ export function renderDocument({ spec, toolHtml = '', toolScript = '', toolData 
 <style>${SITE_CSS}</style>
 <script type="application/ld+json">${jsonForScript(ld)}</script>
 ${analyticsSnippet(ctx.analyticsId)}
+${adsenseVerifyMeta(ctx.adsenseAccount)}
 ${adsenseSnippet(ctx.adsenseClientId)}
 </head>
 <body>

@@ -14,6 +14,7 @@ export const MENU = [
   { path: '/ia', label: 'Inteligencia artificial', ico: '◎', view: 'ai', sub: [['', 'Estado y consumo'], ['modelo', 'Modelo y tarifas']] },
   { path: '/automatizaciones', label: 'Automatizaciones', ico: '↻', view: 'automations' },
   { path: '/integraciones', label: 'Integraciones', ico: '⇄', view: 'integrations' },
+  { path: '/asistente', label: 'Asistente de configuración', ico: '✓', view: 'wizard', hidden: true },
   { path: '/configuracion', label: 'Configuración', ico: '⚒', view: 'settings', sub: [['', 'Producción'], ['calidad', 'Calidad'], ['presupuesto', 'Presupuesto'], ['dominios', 'Dominios'], ['cuenta', 'Cuenta']] },
 ];
 
@@ -38,7 +39,7 @@ function shell() {
       <div class="brand"><span class="logo">W</span> WebFactory AI</div>
       <div id="nav"></div>
       <div class="foot"><div><span class="live-dot" id="live-dot"></span><span id="live-text">Conectando…</span></div>
-        <div style="margin-top:6px">${h(user.username)} · <a href="#" id="logout">Salir</a></div></div>
+        <div style="margin-top:6px"><a href="/asistente" data-link>Asistente de configuración</a></div><div style="margin-top:6px">${h(user.username)} · <a href="#" id="logout">Salir</a></div></div>
     </nav>
     <div class="main"><header class="topbar"><button class="menu-btn" id="menu-btn" aria-label="Menú">☰</button><h1 id="title"></h1><div class="spacer"></div><div id="top-actions" class="row"></div></header>
       <section class="content" id="view"></section></div></div>`;
@@ -53,7 +54,7 @@ function shell() {
 
 function renderNav(active, sub) {
   const nav = document.getElementById('nav');
-  nav.innerHTML = MENU.map(m => {
+  nav.innerHTML = MENU.filter(m => !m.hidden || m === active).map(m => {
     const isActive = m === active;
     if (!m.sub) return `<a class="nav-item ${isActive ? 'active' : ''}" href="${m.path}" data-link><span class="ico">${m.ico}</span>${h(m.label)}</a>`;
     return `<div class="nav-group ${isActive ? 'open' : ''}"><button class="nav-item ${isActive ? 'active' : ''}" data-toggle><span class="ico">${m.ico}</span>${h(m.label)}<span class="chev">▶</span></button>
@@ -88,12 +89,13 @@ async function render() {
 }
 
 function loginView(needsSetup) {
+  const linkToken = new URLSearchParams(location.search).get('setup');
   root.innerHTML = `<div class="login"><form class="card" id="login-form">
     <div class="brand" style="padding:0 0 14px"><span class="logo">W</span> WebFactory AI</div>
     <h1>${needsSetup ? 'Crear administrador' : 'Acceso privado'}</h1>
-    <p class="muted small">${needsSetup ? 'Primera ejecución: indique el SETUP_TOKEN configurado en el servidor.' : 'Panel interno. Sin anuncios ni indexación.'}</p>
+    <p class="muted small">${needsSetup ? (linkToken ? 'Bienvenido. Elija su usuario y una contraseña (mínimo 12 caracteres) para crear la cuenta de administrador.' : 'Primera ejecución: abra el enlace de configuración que mostró el instalador, o indique el SETUP_TOKEN del archivo .env.') : 'Panel interno. Sin anuncios ni indexación.'}</p>
     <div class="form" style="grid-template-columns:1fr">
-      ${needsSetup ? '<label>SETUP_TOKEN<input class="inp" name="setup_token" required autocomplete="off"></label>' : ''}
+      ${needsSetup ? (linkToken ? `<input type="hidden" name="setup_token" value="${h(linkToken)}">` : '<label>SETUP_TOKEN<input class="inp" name="setup_token" required autocomplete="off"></label>') : ''}
       <label>Usuario<input class="inp" name="username" required autocomplete="username"></label>
       <label>Contraseña<input class="inp" name="password" type="password" required autocomplete="${needsSetup ? 'new-password' : 'current-password'}" minlength="${needsSetup ? 12 : 1}"></label>
       <button class="btn primary" type="submit">${needsSetup ? 'Crear y entrar' : 'Entrar'}</button>
@@ -104,12 +106,20 @@ function loginView(needsSetup) {
     try {
       if (needsSetup) await post('/api/auth/setup', f);
       const r = await post('/api/auth/login', { username: f.username, password: f.password });
-      user = r.user; start();
+      user = r.user;
+      if (needsSetup) history.replaceState({}, '', '/asistente');
+      start();
     } catch (err) { document.getElementById('login-err').textContent = err.message; }
   };
 }
 
-function start() { shell(); render(); }
+async function start() {
+  shell();
+  if (location.pathname === '/' && !sessionStorage.getItem('wf-wizard-seen')) {
+    try { const s = await get('/api/setup/status'); if (!s.complete) { sessionStorage.setItem('wf-wizard-seen', '1'); history.replaceState({}, '', '/asistente'); } } catch { /* sigue al panel */ }
+  }
+  render();
+}
 
 async function boot() {
   try {

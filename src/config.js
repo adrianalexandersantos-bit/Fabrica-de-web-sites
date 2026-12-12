@@ -31,6 +31,9 @@ export const config = {
   dbFile: env.DB_FILE || path.join(env.DATA_DIR || path.join(ROOT, 'data'), 'webfactory.db'),
   // Clave maestra (32 bytes en hex o base64) para cifrar credenciales en la BD.
   masterKey: env.MASTER_KEY || '',
+  // Carpeta donde se publican los sitios (servidos por Caddy/nginx) e IP pública del VPS (para comprobar DNS).
+  sitesRoot: env.SITES_ROOT || '/var/www/sites',
+  publicIp: env.PUBLIC_IP || '',
   workerId: env.WORKER_ID || `w-${process.pid}`,
   disableWorkers: env.DISABLE_WORKERS === '1',
   disableScheduler: env.DISABLE_SCHEDULER === '1',

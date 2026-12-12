@@ -212,3 +212,18 @@ iframe.preview { width: 100%; height: 520px; border: 1px solid var(--line); bord
 .checks .d { color: var(--dim); font-size: 11.5px; }
 .filters .spacer { flex: 1; }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; overflow-wrap: anywhere; }
+
+/* Asistente de configuración */
+.wizard { display: grid; grid-template-columns: 260px 1fr; gap: 12px; align-items: start; }
+.wizard .steps { display: flex; flex-direction: column; gap: 2px; padding: 10px; position: sticky; top: 70px; }
+.wstep { display: flex; gap: 10px; align-items: center; text-align: left; background: none; border: 0; color: var(--muted); padding: 8px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+.wstep:hover { background: var(--card2); color: var(--fg); }
+.wstep .num { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 1px solid var(--line2); display: grid; place-items: center; font-size: 11px; }
+.wstep.done .num { background: var(--green-soft); color: var(--green); border-color: transparent; }
+.wstep.cur { background: var(--orange-soft); color: var(--orange); }
+.wstep.cur .num { border-color: var(--orange); }
+.wizard .body { padding: 20px 22px; }
+.wizard .body h2 { font-size: 16px; margin-bottom: 8px; }
+.guide { padding-left: 20px; margin: 10px 0 14px; display: grid; gap: 8px; font-size: 13.5px; line-height: 1.55; }
+.copy { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 2px 0; }
+@media (max-width: 860px) { .wizard { grid-template-columns: 1fr; } .wizard .steps { position: static; } }

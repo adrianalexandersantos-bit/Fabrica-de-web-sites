@@ -24,7 +24,7 @@ Plataforma privada que corre en un VPS de Hostinger. Funciona como una fábrica 
 │  ├─ Tipos de página (src/pagetypes): esquema + plantillas + pruebas + calidad   │
 │  ├─ Calidad (src/quality): gate de 10 controles + navegador headless            │
 │  ├─ Publicación (src/publish): render, sitio (sitemap/robots/ads.txt/legales),  │
-│  │   destinos localfs (nginx en el VPS) o ssh/rsync, verificación pública       │
+│  │   destinos localfs (Caddy en el VPS) o ssh/rsync, verificación pública       │
 │  ├─ Integraciones (src/integrations): GA4 Data API, Search Console, URL         │
 │  │   Inspection, AdSense Management API v2 (OAuth o cuenta de servicio)        │
 │  ├─ IA (src/ai): Anthropic (salida JSON por esquema, búsqueda web, presupuesto) │

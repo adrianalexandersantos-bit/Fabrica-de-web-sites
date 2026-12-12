@@ -12,6 +12,7 @@ import { lastSync, lastSuccessfulSync } from '../../integrations/sync-util.js';
 import { browserAvailable } from '../../quality/browser.js';
 import { logActivity } from '../../lib/events.js';
 import { config } from '../../config.js';
+import path from 'node:path';
 import { badRequest } from '../app.js';
 import { rangeFromQuery } from '../../analytics/queries.js';
 
@@ -27,12 +28,17 @@ function domainInput(b, existing = {}) {
   if (d.ga4_measurement_id && !/^G-[A-Z0-9]+$/.test(d.ga4_measurement_id)) throw badRequest('ID de medición GA4 inválido (G-XXXX)');
   if (d.ga4_property_id && !/^\d+$/.test(String(d.ga4_property_id))) throw badRequest('ID de propiedad GA4 numérico');
   if (d.adsense_client_id && !/^ca-pub-\d{10,20}$/.test(d.adsense_client_id)) throw badRequest('ID de cliente AdSense inválido (ca-pub-…)');
-  const t = typeof d.publish_target === 'string' ? parseJson(d.publish_target, {}) : d.publish_target || {};
+  let t = typeof d.publish_target === 'string' ? parseJson(d.publish_target, {}) : d.publish_target || {};
+  // Por defecto: carpeta local servida por Caddy/nginx en el mismo VPS.
+  if (!t.type) t = { type: 'localfs', path: path.join(config.sitesRoot, d.hostname) };
+  if (t.type === 'localfs' && !t.path) t.path = path.join(config.sitesRoot, d.hostname);
   if (t.type && !['localfs', 'ssh'].includes(t.type)) throw badRequest('Destino de publicación desconocido');
   d.publish_target = JSON.stringify(t);
   if (d.adsense_status && !['none', 'pending', 'approved', 'needs_attention', 'rejected'].includes(d.adsense_status)) throw badRequest('Estado AdSense inválido');
   return d;
 }
+
+const back = (req) => (req.cookies.wf_oauth_return === '/asistente' ? '/asistente' : '/integraciones');
 
 export default async function (app) {
   // ---------- Ajustes ----------
@@ -155,19 +161,21 @@ export default async function (app) {
     const c = getSecretJson('google.oauth_client');
     if (!c) throw badRequest('Guarde primero el OAuth client ID y secret');
     const state = randomToken(16);
+    reply.setCookie('wf_oauth_return', req.query.return === 'asistente' ? '/asistente' : '/integraciones', { path: '/api/integrations/google/oauth', httpOnly: true, sameSite: 'lax', secure: config.cookieSecure, maxAge: 600 });
     reply.setCookie('wf_oauth_state', state, { path: '/api/integrations/google/oauth', httpOnly: true, sameSite: 'lax', secure: config.cookieSecure, maxAge: 600 });
     return reply.redirect(oauthAuthUrl({ clientId: c.client_id, redirectUri: `${config.publicUrl}/api/integrations/google/oauth/callback`, state }));
   });
   app.get('/api/integrations/google/oauth/callback', async (req, reply) => {
     if (!req.query.state || req.query.state !== req.cookies.wf_oauth_state) return reply.code(400).type('text/html').send('Estado OAuth inválido. Vuelva a intentarlo desde el panel.');
-    if (req.query.error) return reply.redirect(`/integraciones?oauth_error=${encodeURIComponent(req.query.error)}`);
+    if (req.query.error) return reply.redirect(`${back(req)}?oauth_error=${encodeURIComponent(req.query.error)}`);
     const c = getSecretJson('google.oauth_client');
-    const tok = await oauthExchange({ clientId: c.client_id, clientSecret: c.client_secret, code: String(req.query.code || ''), redirectUri: `${config.publicUrl}/api/integrations/google/oauth/callback` });
-    if (!tok.refresh_token) return reply.redirect('/integraciones?oauth_error=no_refresh_token');
+    let tok;
+    try { tok = await oauthExchange({ clientId: c.client_id, clientSecret: c.client_secret, code: String(req.query.code || ''), redirectUri: `${config.publicUrl}/api/integrations/google/oauth/callback` }); } catch (e) { return reply.redirect(`${back(req)}?oauth_error=${encodeURIComponent(e.message.slice(0, 200))}`); }
+    if (!tok.refresh_token) return reply.redirect(`${back(req)}?oauth_error=no_refresh_token`);
     setSecret('google.oauth', JSON.stringify({ client_id: c.client_id, client_secret: c.client_secret, refresh_token: tok.refresh_token, scopes: String(tok.scope || '').split(' '), connected_at: nowIso() }));
     clearTokenCache();
     logActivity({ action: 'Cuenta Google conectada', label: String(tok.scope || ''), status: 'ok' });
-    return reply.redirect('/integraciones?oauth=ok');
+    return reply.redirect(`${back(req)}?oauth=ok`);
   });
   app.post('/api/integrations/google/test', async () => {
     const out = {};

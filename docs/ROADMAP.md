@@ -18,12 +18,12 @@ Estado: ✅ implementado y probado · 🟡 implementado, requiere credenciales o
 | 10 | Publicación automática: archivos, configuración, versión, URL, despliegue, verificación pública, GA, AdSense, enlaces internos, sitemap, registro | ✅ (localfs) / 🟡 (ssh) | `src/publish/*` |
 | 11 | Control de calidad previo a publicar (10 controles); consolidar, mejorar o retirar páginas de bajo valor | ✅ | `src/quality/gate.js`, `engine.optimize` |
 | 12 | Transparencia de métricas: fuente, fecha y tipo (real, estimado, proyección, pendiente, no disponible, demo); sin % desde base cero | ✅ | `src/lib/metrics.js`, `docs/DATA-PROVENANCE.md` |
-| 13 | Backend, automatizaciones, integraciones, base de datos y publicación reales, verificados con pruebas | ✅ | `test/*` (34 pruebas) |
+| 13 | Backend, automatizaciones, integraciones, base de datos y publicación reales, verificados con pruebas | ✅ | `test/*` (38 pruebas) |
 
 ## Próximos pasos
 
 1. ⬜ Incorporar los requisitos del prompt maestro original que no estén cubiertos (el prompt no estaba disponible en esta sesión).
-2. 🟡 Puesta en producción en el VPS: `deploy/install.sh`, nginx y certificados, `.env`, administrador.
+2. ✅ Instalador de un comando para VPS de Hostinger (`deploy/install.sh`: Node 22, Caddy con HTTPS automático por dominio, servicio, claves) y asistente de configuración en el panel (`/asistente`). 🟡 Pendiente de ejecutarlo en su VPS.
 3. 🟡 Conectar Anthropic, Google OAuth (AdSense) o la cuenta de servicio (GA4/GSC), y dar de alta los dominios y sus propiedades.
 4. ⬜ Solicitar la aprobación de AdSense para cada dominio. Es un proceso manual en Google: el sistema solo detecta el estado.
 5. ⬜ Ampliar motores: `webapp` con plantillas por subtipo (editor de imagen, convertidor de archivos), un minijuego base y más idiomas en `LABELS`.

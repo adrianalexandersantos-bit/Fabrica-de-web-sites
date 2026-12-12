@@ -1,31 +1,68 @@
-# Despliegue en un VPS de Hostinger
+# Instalación en Hostinger (paso a paso)
 
-Requisitos: Ubuntu 22.04/24.04, Node.js 22 o superior (usa `node:sqlite`), nginx y certbot.
+Resultado: un enlace privado `https://…` a su panel. Ahí un asistente le guía para conectar Claude, su dominio, Google Analytics, Search Console y AdSense.
 
-1. Copie el proyecto en `/opt/webfactory-ai` (con git clone o rsync) y ejecute `sudo bash deploy/install.sh`. El script:
-   - crea el usuario `webfactory`;
-   - instala las dependencias y, opcionalmente, Chromium para las pruebas en navegador;
-   - genera un `.env` con `MASTER_KEY` y `SETUP_TOKEN` aleatorios;
-   - migra la BD;
-   - instala el servicio systemd.
-2. Edite `.env`: ponga `PANEL_PUBLIC_URL=https://panel.su-dominio.com`. **Guarde una copia de `MASTER_KEY` fuera del servidor**: sin ella las credenciales guardadas no se pueden descifrar.
-3. nginx: adapte `deploy/nginx.conf` (panel y un bloque `server` por sitio) y obtenga los certificados con `certbot --nginx -d panel… -d tools…`.
-4. Abra el panel. La primera vez pide `SETUP_TOKEN` para crear el administrador (contraseña de 12 caracteres o más). Después borre `SETUP_TOKEN` del `.env`. Alternativa: `npm run create-admin -- admin`.
-5. En **Configuración → Dominios**, dé de alta cada dominio:
-   - destino `localfs` con la carpeta `/var/www/sites/<dominio>`;
-   - pulse «Probar destino»;
-   - añada el ID de medición GA4, el ID de propiedad, la propiedad de Search Console y el `ca-pub` de AdSense.
-6. En **Integraciones**:
-   - guarde la API key de Anthropic y pruébela;
-   - cree el cliente OAuth de Google, registre la URI de redirección que muestra el panel y pulse «Conectar con Google». OAuth es imprescindible para AdSense;
-   - opcionalmente, use una cuenta de servicio para GA4 y Search Console;
-   - pulse «Importar historial».
-7. En **Configuración → Presupuesto**, fije los límites de gasto de IA. En **Fábrica**, active el modo automático cuando esté conforme con los resultados en modo manual.
+## Qué necesita
+
+- Un **VPS de Hostinger** (plan KVM 1 o superior) con la plantilla **Ubuntu 24.04**. El hosting web compartido no sirve: el panel necesita Node.js 22, procesos en segundo plano y un navegador para las pruebas de calidad.
+- El archivo `webfactory-ai.tar.gz`.
+- Opcional: un dominio para el panel (por ejemplo `panel.su-dominio.com`). Sin él, el panel usa el nombre del VPS (`srvXXXXXX.hstgr.cloud`) con HTTPS automático.
+
+## 1. Subir el proyecto al VPS
+
+En hPanel, abra **VPS → Gestionar** y anote la **IP** y la contraseña de root. Después, desde la terminal de su ordenador (PowerShell en Windows, Terminal en Mac):
+
+```bash
+scp webfactory-ai.tar.gz root@IP_DEL_VPS:/root/
+```
+
+## 2. Instalar (un solo comando)
+
+Entre al VPS: `ssh root@IP_DEL_VPS`, o use el botón **Terminal del navegador** de hPanel. Ejecute:
+
+```bash
+cd /root && tar xzf webfactory-ai.tar.gz && bash webfactory-ai/deploy/install.sh
+```
+
+Para usar su propio dominio para el panel, cree antes un registro **A** `panel` apuntando a la IP del VPS y añada `--panel panel.su-dominio.com` al final del comando.
+
+El instalador tarda unos 5 minutos:
+
+- instala Node.js 22, Caddy (HTTPS automático) y Chromium;
+- crea el servicio y genera las claves;
+- al terminar muestra un enlace como este:
+
+```
+https://srv123456.hstgr.cloud/?setup=3f9a…
+```
+
+## 3. Abrir el enlace y seguir el asistente
+
+1. **Cuenta y seguridad**: elija usuario y contraseña. Se verifican el cifrado y el HTTPS.
+2. **Claude**: pegue su API key de Claude Console y pulse «Guardar y probar».
+3. **Dominio**:
+   - en Hostinger → Dominios → DNS, cree un registro **A** `@` apuntando a la IP que muestra el asistente;
+   - añada el dominio y pulse «Comprobar».
+
+   El certificado HTTPS de cada dominio se emite solo.
+4. **Google**: cree el cliente OAuth siguiendo los enlaces (unos 10 minutos, una sola vez) y pulse «Conectar con Google».
+5. **Analytics y Search Console**: pulse «Buscar en mi cuenta». El panel encuentra sus propiedades y las asigna a cada dominio.
+6. **AdSense**:
+   - guarde su ID de editor (`ca-pub-…`); el panel añade la metaetiqueta de verificación a todas sus páginas;
+   - solicite la revisión en AdSense. Los anuncios se activan solos cuando Google aprueba el dominio.
+7. **Presupuesto y arranque**:
+   - fije el gasto máximo de IA;
+   - elija si quiere aprobar cada página;
+   - pulse «Terminar».
+
+Puede volver al asistente en cualquier momento desde el enlace de la barra lateral.
 
 ## Operación
 
-- Logs: `journalctl -u webfactory -f`.
-- Actualizar: `git pull && npm ci --omit=dev && systemctl restart webfactory`. Las migraciones son aditivas y se aplican al arrancar.
-- Copias de seguridad: `/var/lib/webfactory` (BD SQLite en modo WAL; use `sqlite3 webfactory.db ".backup backup.db"`), `/var/www/sites` y `.env`.
-- Reinicios o caídas: las tareas en curso se recuperan al vencer su lease y se reintentan. No se pierden.
-- Hosting compartido de Hostinger (sin Node): use el destino `ssh` desde otro servidor que ejecute el panel, y guarde la clave privada en Integraciones.
+- Actualizar: suba el nuevo `.tar.gz` y repita el paso 2. Se conservan `.env`, la base de datos y los sitios.
+- Logs: `journalctl -u webfactory -f` (panel) y `journalctl -u caddy -f` (web/HTTPS).
+- Copias de seguridad:
+  - `/var/lib/webfactory`: base de datos (`sqlite3 webfactory.db ".backup copia.db"`);
+  - `/var/www/sites`;
+  - `/opt/webfactory-ai/.env`: contiene la MASTER_KEY; sin ella no se pueden descifrar las claves guardadas.
+- Reinicios o caídas: las tareas en curso se recuperan solas.

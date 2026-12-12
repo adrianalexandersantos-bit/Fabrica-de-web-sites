@@ -1,0 +1,38 @@
+# Generado por deploy/install.sh. Caddy obtiene y renueva los certificados HTTPS solo.
+{
+	# Certificados bajo demanda solo para los dominios dados de alta en el panel.
+	on_demand_tls {
+		ask http://127.0.0.1:{{PORT}}/api/tls/ask
+	}
+}
+
+# Panel privado
+{{PANEL}} {
+	encode gzip
+	@internal path /api/tls/*
+	respond @internal 404
+	reverse_proxy 127.0.0.1:{{PORT}} {
+		# Eventos en directo (SSE) sin búfer
+		flush_interval -1
+	}
+}
+
+# Sitios publicados: cada dominio se sirve desde {{SITES}}/<dominio>
+https:// {
+	tls {
+		on_demand
+	}
+	@www header_regexp www Host ^www\.(.+)$
+	redir @www https://{re.www.1}{uri} 308
+	root * {{SITES}}/{host}
+	encode gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+	file_server
+}
+
+http:// {
+	redir https://{host}{uri} 308
+}

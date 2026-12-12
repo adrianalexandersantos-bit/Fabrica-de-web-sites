@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS = {
   'factory.default_domain_id': null,
   'budget.daily_usd': 5,
   'budget.monthly_usd': 100,
+  'setup.completed': false,                 // asistente inicial terminado
   'ai.provider': 'anthropic',
   'ai.model': 'claude-opus-5-5',
   'ai.effort_build': 'medium',

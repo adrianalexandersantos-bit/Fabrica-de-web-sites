@@ -26,6 +26,7 @@ export function renderPage({ spec, pageType, domain, slug, language, categoryId,
       related: relatedPages({ domainId: domain.id, categoryId, excludeSlug: slug }),
       analyticsId: gaOn ? domain.ga4_measurement_id : null,
       adsenseClientId: adsenseOn ? domain.adsense_client_id : null,
+      adsenseAccount: domain.adsense_client_id || null,
     },
   });
   return { html, adsenseOn, gaOn, smokeSelector: tool.smokeSelector || '#wf-tool' };

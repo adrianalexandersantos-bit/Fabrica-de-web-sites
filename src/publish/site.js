@@ -2,7 +2,7 @@
 // sitemap.xml, robots.txt y ads.txt.
 import { q } from '../db/index.js';
 import { escapeHtml as h } from '../lib/text.js';
-import { SITE_CSS, labelsFor, analyticsSnippet, adsenseSnippet } from '../pagetypes/_shared/layout.js';
+import { SITE_CSS, labelsFor, analyticsSnippet, adsenseSnippet, adsenseVerifyMeta } from '../pagetypes/_shared/layout.js';
 
 const base = (d) => d.base_url.replace(/\/$/, '');
 
@@ -11,7 +11,7 @@ function shell(domain, { title, description, body, path, monetize = true, lang }
   return `<!DOCTYPE html><html lang="${h(lang || domain.default_language)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${h(title)}</title><meta name="description" content="${h(description)}"><link rel="canonical" href="${h(base(domain) + path)}">
 <meta name="generator" content="WebFactory AI"><style>${SITE_CSS}</style>
-${monetize ? analyticsSnippet(domain.ga4_measurement_id) : ''}${adsOn ? adsenseSnippet(domain.adsense_client_id) : ''}</head>
+${monetize ? analyticsSnippet(domain.ga4_measurement_id) : ''}${adsenseVerifyMeta(domain.adsense_client_id)}${adsOn ? adsenseSnippet(domain.adsense_client_id) : ''}</head>
 <body><header class="site"><a href="${h(base(domain))}/">${h(domain.site_name)}</a></header><main>${body}</main>
 <footer class="site"><a href="${h(base(domain))}/about/">About</a> · <a href="${h(base(domain))}/privacy/">Privacy policy</a> · <a href="${h(base(domain))}/contact/">Contact</a></footer></body></html>`;
 }

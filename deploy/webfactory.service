@@ -9,17 +9,18 @@ User=webfactory
 Group=webfactory
 WorkingDirectory=/opt/webfactory-ai
 EnvironmentFile=/opt/webfactory-ai/.env
+Environment=HOME=/var/lib/webfactory
 ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning src/server.js
 Restart=always
 RestartSec=5
-# Apagado ordenado: los workers liberan sus tareas y la cola se recupera al reiniciar.
+# Apagado ordenado: los workers terminan o liberan sus tareas; la cola se recupera al reiniciar.
 KillSignal=SIGTERM
 TimeoutStopSec=60
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
-ReadWritePaths=/var/lib/webfactory /var/www/sites /home/webfactory/.cache
+ReadWritePaths=/var/lib/webfactory /var/www/sites
 
 [Install]
 WantedBy=multi-user.target

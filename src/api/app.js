@@ -13,6 +13,7 @@ import analyticsRoutes from './routes/analytics.js';
 import financeRoutes from './routes/finance.js';
 import systemRoutes from './routes/system.js';
 import eventsRoutes from './routes/events.js';
+import setupRoutes from './routes/setup.js';
 
 const PANEL_CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 
@@ -33,7 +34,7 @@ export async function buildApp({ logger = false } = {}) {
   app.decorateRequest('user', null);
   app.addHook('preHandler', async (req, reply) => {
     if (!req.url.startsWith('/api/')) return;
-    const open = ['/api/auth/login', '/api/auth/setup', '/api/health'].some(p => req.url.startsWith(p)) || req.url === '/api/auth/me' || req.url.startsWith('/api/integrations/google/oauth/callback');
+    const open = ['/api/auth/login', '/api/auth/setup', '/api/health'].some(p => req.url.startsWith(p)) || req.url === '/api/auth/me' || req.url.startsWith('/api/tls/ask') || req.url.startsWith('/api/integrations/google/oauth/callback');
     if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers['x-wf-csrf'] !== '1') return reply.code(403).send({ error: 'Falta cabecera CSRF' });
     req.user = sessionUser(req.cookies[COOKIE]);
     if (!open && !req.user) return reply.code(401).send({ error: 'No autenticado' });
@@ -54,6 +55,7 @@ export async function buildApp({ logger = false } = {}) {
   await app.register(analyticsRoutes);
   await app.register(financeRoutes);
   await app.register(systemRoutes);
+  await app.register(setupRoutes);
 
   const nm = path.join(config.root, 'node_modules');
   await app.register(fastifyStatic, { root: path.join(config.root, 'public'), prefix: '/', index: ['index.html'] });

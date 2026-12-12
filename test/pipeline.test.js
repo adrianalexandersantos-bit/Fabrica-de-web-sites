@@ -199,3 +199,16 @@ test('piloto automático: respeta modo, capacidad y se detiene sin oportunidades
   assert.equal(autopilotTick().started, 0, 'capacidad diaria alcanzada');
   setSetting('factory.auto_mode', false);
 });
+
+test('verificación de AdSense: metaetiqueta con dominio pendiente, sin script de anuncios', async () => {
+  const { renderPage } = await import('../src/publish/render.js');
+  const { buildSiteFiles } = await import('../src/publish/site.js');
+  const domain = { id: 999, hostname: 'pending.example.com', base_url: 'https://pending.example.com', site_name: 'P', default_language: 'en', adsense_status: 'pending', adsense_client_id: 'ca-pub-2222222222222222', ga4_measurement_id: null };
+  const { html, adsenseOn } = renderPage({ spec: bmiSpec(), pageType: 'calculator', domain, slug: 'bmi', language: 'en', categoryId: null, monetize: true });
+  assert.equal(adsenseOn, false);
+  assert.match(html, /<meta name="google-adsense-account" content="ca-pub-2222222222222222">/);
+  assert.doesNotMatch(html, /adsbygoogle/);
+  const { files } = buildSiteFiles(domain);
+  assert.match(files['index.html'], /google-adsense-account/);
+  assert.equal(files['ads.txt'], undefined);
+});

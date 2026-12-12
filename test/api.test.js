@@ -129,3 +129,28 @@ test('detalle de oportunidad y 404', async () => {
   assert.ok(Array.isArray(d.json().opportunity.sources) && Array.isArray(d.json().usage));
   assert.equal((await app.inject({ url: '/api/opportunities/999999', headers: { cookie } })).statusCode, 404);
 });
+
+test('asistente: estado de pasos, ruta de publicación por defecto y autorización TLS para Caddy', async () => {
+  const st = await app.inject({ url: '/api/setup/status', headers: { cookie } });
+  assert.equal(st.statusCode, 200);
+  const ids = st.json().steps.map(s => s.id);
+  assert.deepEqual(ids, ['security', 'ai', 'domain', 'google', 'link', 'adsense', 'finish']);
+  assert.equal(st.json().complete, false);
+  assert.equal(st.json().steps.find(s => s.id === 'google').done, false);
+
+  // Sin destino explícito, el dominio se publica en SITES_ROOT/<dominio> (servido por Caddy).
+  const r = await app.inject({ method: 'POST', url: '/api/domains', headers: H(), payload: { hostname: 'nuevo-sitio.com' } });
+  assert.equal(r.statusCode, 200, r.body);
+  const d = (await app.inject({ url: '/api/domains', headers: { cookie } })).json().items.find(x => x.hostname === 'nuevo-sitio.com');
+  assert.deepEqual(d.publish_target, { type: 'localfs', path: '/var/www/sites/nuevo-sitio.com' });
+
+  // Caddy pregunta sin sesión; sólo dominios dados de alta (también con www.).
+  assert.equal((await app.inject({ url: '/api/tls/ask?domain=nuevo-sitio.com' })).statusCode, 200);
+  assert.equal((await app.inject({ url: '/api/tls/ask?domain=www.nuevo-sitio.com' })).statusCode, 200);
+  assert.equal((await app.inject({ url: '/api/tls/ask?domain=ajeno.com' })).statusCode, 404);
+  assert.equal((await app.inject({ url: '/api/setup/status' })).statusCode, 401, 'el estado del asistente exige sesión');
+
+  const fin = await app.inject({ method: 'POST', url: '/api/setup/complete', headers: H() });
+  assert.equal(fin.json().steps.find(s => s.id === 'finish').done, true);
+  assert.ok(q.get(`SELECT 1 FROM tasks WHERE kind='sync.ga4'`), 'primera sincronización encolada');
+});
