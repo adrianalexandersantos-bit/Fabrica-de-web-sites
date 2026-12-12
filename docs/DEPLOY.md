@@ -5,26 +5,31 @@ Resultado: un enlace privado `https://…` a su panel. Ahí un asistente le guí
 ## Qué necesita
 
 - Un **VPS de Hostinger** (plan KVM 1 o superior) con la plantilla **Ubuntu 24.04**. El hosting web compartido no sirve: el panel necesita Node.js 22, procesos en segundo plano y un navegador para las pruebas de calidad.
-- El archivo `webfactory-ai.tar.gz`.
 - Opcional: un dominio para el panel (por ejemplo `panel.su-dominio.com`). Sin él, el panel usa el nombre del VPS (`srvXXXXXX.hstgr.cloud`) con HTTPS automático.
 
-## 1. Subir el proyecto al VPS
+## 1. Instalar (un solo comando)
 
-En hPanel, abra **VPS → Gestionar** y anote la **IP** y la contraseña de root. Después, desde la terminal de su ordenador (PowerShell en Windows, Terminal en Mac):
-
-```bash
-scp webfactory-ai.tar.gz root@IP_DEL_VPS:/root/
-```
-
-## 2. Instalar (un solo comando)
-
-Entre al VPS: `ssh root@IP_DEL_VPS`, o use el botón **Terminal del navegador** de hPanel. Ejecute:
+En hPanel, abra **VPS → Gestionar → Terminal del navegador** (o entre con `ssh root@IP_DEL_VPS`) y pegue:
 
 ```bash
-cd /root && tar xzf webfactory-ai.tar.gz && bash webfactory-ai/deploy/install.sh
+curl -fsSL https://raw.githubusercontent.com/adrianalexandersantos-bit/webfactory-ai/main/deploy/bootstrap.sh | bash
 ```
 
-Para usar su propio dominio para el panel, cree antes un registro **A** `panel` apuntando a la IP del VPS y añada `--panel panel.su-dominio.com` al final del comando.
+**Si el repositorio es privado**, cree antes un token de solo lectura:
+
+1. Entre en GitHub → Settings → Developer settings → **Fine-grained tokens** → *Generate new token*.
+2. En *Repository access* elija solo `webfactory-ai` y en *Permissions* dé **Contents: Read-only**.
+
+Después pegue:
+
+```bash
+export GITHUB_TOKEN=github_pat_SU_TOKEN
+curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" https://raw.githubusercontent.com/adrianalexandersantos-bit/webfactory-ai/main/deploy/bootstrap.sh | bash
+```
+
+Sin GitHub, también puede subir el paquete `webfactory-ai.tar.gz` con `scp webfactory-ai.tar.gz root@IP_DEL_VPS:/root/` y ejecutar `cd /root && tar xzf webfactory-ai.tar.gz && bash webfactory-ai/deploy/install.sh`.
+
+Para usar su propio dominio para el panel, cree antes un registro **A** `panel` apuntando a la IP del VPS y añada `-s -- --panel panel.su-dominio.com` después de `bash` (por ejemplo `… | bash -s -- --panel panel.su-dominio.com`).
 
 El instalador tarda unos 5 minutos:
 
@@ -36,7 +41,7 @@ El instalador tarda unos 5 minutos:
 https://srv123456.hstgr.cloud/?setup=3f9a…
 ```
 
-## 3. Abrir el enlace y seguir el asistente
+## 2. Abrir el enlace y seguir el asistente
 
 1. **Cuenta y seguridad**: elija usuario y contraseña. Se verifican el cifrado y el HTTPS.
 2. **Claude**: pegue su API key de Claude Console y pulse «Guardar y probar».
@@ -59,7 +64,7 @@ Puede volver al asistente en cualquier momento desde el enlace de la barra later
 
 ## Operación
 
-- Actualizar: suba el nuevo `.tar.gz` y repita el paso 2. Se conservan `.env`, la base de datos y los sitios.
+- Actualizar: repita el comando del paso 1. Descarga la última versión de GitHub y conserva `.env`, la base de datos y los sitios.
 - Logs: `journalctl -u webfactory -f` (panel) y `journalctl -u caddy -f` (web/HTTPS).
 - Copias de seguridad:
   - `/var/lib/webfactory`: base de datos (`sqlite3 webfactory.db ".backup copia.db"`);
