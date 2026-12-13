@@ -89,7 +89,7 @@ export function scoreOpportunity(opp, { categories = null, rpmByCountry = null }
   if (cat?.revenue_est != null) set('revenue', Math.sqrt(cat.revenue_est / maxRev), 'estimado: AdSense repartido por páginas vistas');
   else set('revenue', 0.5, 'neutral: sin ingresos atribuibles');
   if (rpmByCountry[opp.country] != null) set('rpm', rpmByCountry[opp.country] / maxRpm, `real: RPM AdSense ${opp.country}`);
-  else if (research?.est_rpm_usd) set('rpm', Math.min(1, research.est_rpm_usd / 20), 'estimado por investigación');
+  else if (research?.est_rpm_usd) set('rpm', Math.min(1, research.est_rpm_usd / Number(getSetting('scoring.rpm_reference_usd') || 8)), 'estimado por investigación');
   else set('rpm', 0.5, 'neutral');
   const budget = Number(getSetting('quality.max_cost_per_page_usd')) || 1;
   set('cost', 1 - (opp.est_cost_usd ?? budget / 2) / budget, opp.est_cost_usd != null ? 'estimado: costo de IA previsto' : 'neutral');
@@ -102,8 +102,13 @@ export function scoreOpportunity(opp, { categories = null, rpmByCountry = null }
   set('risk', research ? 1 - research.risk : 0.5, research ? 'investigación web' : 'neutral');
   set('data_quality', DQ[opp.data_quality] ?? 0.3, `calidad de datos: ${opp.data_quality}`);
 
+  // Los componentes "neutral" (sin datos todavía) no cuentan: en un sitio nuevo empujarían
+  // todas las notas hacia 0,5 y ninguna oportunidad buena llegaría al mínimo.
   let total = 0, wsum = 0;
-  for (const [k, v] of Object.entries(comp)) { total += (w[k] ?? 0) * v.value; wsum += w[k] ?? 0; }
+  for (const [k, v] of Object.entries(comp)) {
+    if (v.basis.startsWith('neutral')) continue;
+    total += (w[k] ?? 0) * v.value; wsum += w[k] ?? 0;
+  }
   const score = wsum ? total / wsum : 0;
   return { score: Math.round(score * 1000) / 1000, components: comp, category: cat || null };
 }

@@ -45,6 +45,7 @@ export const DEFAULT_SETTINGS = {
     traffic: 0.16, growth: 0.08, revenue: 0.16, rpm: 0.1, cost: 0.08, competition: 0.1,
     seasonality: 0.04, utility: 0.12, maintenance: 0.06, risk: 0.06, data_quality: 0.04,
   },
+  'scoring.rpm_reference_usd': 8,             // RPM que equivale a la nota máxima al estimar
   'markets.primary_country': 'US',
   'markets.allow_international': true,
 };

@@ -113,6 +113,15 @@ export function autopilotTick() {
       `Sin dominio activo en su idioma (dominios: ${langs.join(', ')})`, nowIso(), ...langs);
     if (r.changes) logActivity({ action: 'Oportunidades descartadas por idioma', label: `${r.changes} sin dominio en su idioma (${langs.join(', ')})`, status: 'info' });
   }
+  // Recuperar (sin IA) temas con veredicto "go" descartados sólo por la nota, si ahora la superan.
+  const minScore = Number(getSetting('factory.min_opportunity_score'));
+  for (const o of q.all(`SELECT id, research FROM opportunities WHERE status='discarded' AND status_reason LIKE 'Puntuación %'`)) {
+    if (parseJson(o.research, {}).verdict !== 'go') continue;
+    if (rescore(o.id) >= minScore) {
+      q.run(`UPDATE opportunities SET status='researched', status_reason=NULL, updated_at=? WHERE id=?`, nowIso(), o.id);
+      logActivity({ action: 'Oportunidad recuperada', label: 'Supera la nota mínima con la nueva puntuación', status: 'info', opportunityId: o.id });
+    }
+  }
   if (!getSetting('factory.auto_mode')) return { skipped: 'Modo automático desactivado' };
   const ai = providerStatus();
   if (!ai.ready) return { skipped: ai.note };
