@@ -145,7 +145,15 @@ export function autopilotTick() {
     createProductionFromOpportunity(next.id);
     out.started++; slots--;
   }
-  if (!out.started && !out.researched && slots > 0) {
+  // Sin temas pendientes: buscar temas nuevos ya, sin esperar a la ronda diaria (como mucho cada 6 h).
+  if (!out.started && !out.researched && slots > 0 && !q.get(`SELECT 1 FROM opportunities WHERE status IN ('detected','researching','researched')`)) {
+    const last = q.get(`SELECT started_at FROM discovery_runs ORDER BY id DESC LIMIT 1`)?.started_at;
+    if (!last || Date.now() - Date.parse(last) > 6 * 3600e3) {
+      const t = enqueue('engine.discover', {}, { priority: 70, dedupeKey: 'sched:discover' });
+      if (!t.deduped) { out.discovering = true; logActivity({ action: 'Buscando temas nuevos', label: 'No quedan temas pendientes: se adelanta la búsqueda de oportunidades', status: 'info' }); }
+    }
+  }
+  if (!out.started && !out.researched && !out.discovering && slots > 0) {
     const recent = q.get(`SELECT 1 FROM activity WHERE action = 'Sin oportunidades con calidad suficiente' AND ts > ?`, new Date(Date.now() - 6 * 3600e3).toISOString());
     if (!recent) logActivity({ action: 'Sin oportunidades con calidad suficiente', label: `Producción detenida: ninguna oportunidad investigada supera ${min}`, status: 'warn' });
   }

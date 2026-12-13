@@ -96,11 +96,11 @@ function form(el, d, onDone) {
       <label>Hostname<input class="inp" name="hostname" required value="${h(d?.hostname || '')}" placeholder="tools.example.com"></label>
       <label>URL base (https)<input class="inp" name="base_url" value="${h(d?.base_url || '')}" placeholder="https://tools.example.com"></label>
       <label>Nombre del sitio<input class="inp" name="site_name" value="${h(d?.site_name || '')}"></label>
-      <label>Idioma por defecto<select class="inp" name="default_language">${['en', 'es', 'pt'].map(l => `<option ${l === (d?.default_language || 'en') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label>Idioma por defecto<select class="inp" name="default_language">${[['es', 'Español'], ['en', 'Inglés'], ['pt', 'Portugués']].map(([l, n]) => `<option value="${l}" ${l === (d?.default_language || 'es') ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <label>País por defecto<input class="inp" name="default_country" maxlength="2" value="${h(d?.default_country || 'US')}"></label>
       <label>Email de contacto (página de contacto)<input class="inp" type="email" name="contact_email" value="${h(d?.contact_email || '')}"></label>
       ${d ? `<label>Estado<select class="inp" name="status"><option value="active" ${d.status === 'active' ? 'selected' : ''}>Activo</option><option value="paused" ${d.status === 'paused' ? 'selected' : ''}>Pausado</option></select></label>` : ''}
-      <label>Destino de publicación<select class="inp" name="t_type"><option value="localfs" ${t.type === 'localfs' ? 'selected' : ''}>Carpeta local del VPS (nginx)</option><option value="ssh" ${t.type === 'ssh' ? 'selected' : ''}>SSH / rsync a otro servidor</option></select></label>
+      <label>Destino de publicación<select class="inp" name="t_type"><option value="localfs" ${t.type === 'localfs' ? 'selected' : ''}>Carpeta local del VPS</option><option value="ssh" ${t.type === 'ssh' ? 'selected' : ''}>SSH / rsync a otro servidor</option></select></label>
       <label>Carpeta raíz del sitio<input class="inp" name="t_root" value="${h(t.path || '')}" placeholder="/var/www/sites/tools.example.com"></label>
       <label>Host SSH<input class="inp" name="t_host" value="${h(t.host || '')}" placeholder="solo SSH"></label>
       <label>Usuario SSH<input class="inp" name="t_user" value="${h(t.user || '')}"></label>

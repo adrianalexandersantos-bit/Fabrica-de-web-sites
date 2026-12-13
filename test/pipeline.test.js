@@ -187,6 +187,14 @@ test('piloto automático: respeta modo, capacidad y se detiene sin oportunidades
   setSetting('factory.min_opportunity_score', 0.99);
   const r = autopilotTick();
   assert.equal(r.started, 0);
+  // Sin temas pendientes: adelanta la búsqueda de temas nuevos en vez de quedarse quieta.
+  assert.equal(r.discovering, true);
+  assert.ok(q.get(`SELECT 1 FROM tasks WHERE kind='engine.discover' AND status='queued'`));
+  assert.ok(q.get(`SELECT 1 FROM activity WHERE action='Buscando temas nuevos'`));
+  q.run(`UPDATE tasks SET status='cancelled' WHERE status='queued'`);
+  // Una búsqueda reciente: no se repite antes de 6 h y se avisa de que no hay temas con calidad.
+  q.run(`INSERT INTO discovery_runs (started_at) VALUES (?)`, new Date().toISOString());
+  assert.equal(autopilotTick().discovering, undefined);
   assert.ok(q.get(`SELECT 1 FROM activity WHERE action='Sin oportunidades con calidad suficiente'`));
   setSetting('factory.min_opportunity_score', 0.5);
   const { opportunity } = createOpportunity({ title: 'Body fat percentage calculator navy method', page_type: 'calculator', origin: 'discovery', category: 'Fitness tools' });

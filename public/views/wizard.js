@@ -99,8 +99,8 @@ export default async function wizard(view, { navigate }) {
           <li>Escríbalo abajo y pulse <b>Añadir</b>. Después pulse <b>Comprobar</b> (el DNS puede tardar de minutos a unas horas).</li></ol>
         <form class="form" id="f">
           <label>Dominio<input class="inp" name="hostname" required placeholder="calculadoras-faciles.com"></label>
-          <label>Nombre del sitio<input class="inp" name="site_name" placeholder="Easy Calculators"></label>
-          <label>Idioma de las páginas<select class="inp" name="default_language"><option value="en">Inglés (EE. UU., mercado inicial)</option><option value="es">Español</option><option value="pt">Portugués</option></select></label>
+          <label>Nombre del sitio<input class="inp" name="site_name" placeholder="Calculadoras Fáciles"></label>
+          <label>Idioma de las páginas<select class="inp" name="default_language" required><option value="" selected disabled>Elija el idioma…</option><option value="es">Español</option><option value="en">Inglés</option><option value="pt">Portugués</option></select></label>
           <label>País objetivo<input class="inp" name="default_country" value="US" maxlength="2"></label>
           <label>Email de contacto (aparece en la página de contacto)<input class="inp" type="email" name="contact_email"></label>
           <div class="full"><button class="btn primary">Añadir dominio</button></div></form>

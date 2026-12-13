@@ -73,6 +73,8 @@ export default async function (app) {
     const statusSource = req.body?.adsense_status && req.body.adsense_status !== cur.adsense_status ? 'manual' : cur.adsense_status_source;
     q.run(`UPDATE domains SET hostname=?, base_url=?, site_name=?, status=?, default_language=?, default_country=?, publish_target=?, adsense_status=?, adsense_status_source=?, adsense_client_id=?, ga4_measurement_id=?, ga4_property_id=?, gsc_site_url=?, contact_email=?, updated_at=? WHERE id=?`,
       d.hostname, d.base_url, d.site_name, d.status === 'paused' ? 'paused' : 'active', d.default_language, d.default_country.toUpperCase(), d.publish_target, d.adsense_status, statusSource, d.adsense_client_id || null, d.ga4_measurement_id || null, d.ga4_property_id || null, d.gsc_site_url || null, d.contact_email || null, nowIso(), cur.id);
+    // Con otro idioma, los temas pendientes ya no sirven: buscar temas nuevos en el idioma del dominio.
+    if (d.default_language !== cur.default_language && providerStatus().ready) enqueue('engine.discover', {}, { priority: 80, dedupeKey: 'sched:discover' });
     return { ok: true };
   });
   app.post('/api/domains/:id/test-target', async (req) => {
