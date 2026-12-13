@@ -32,8 +32,14 @@ export default async function opportunities(view, { sub, actions }) {
       { label: 'Costo est.', r: 1, get: o => o.est_cost_usd != null ? fmtUsd(o.est_cost_usd, 3) : '—' }, { label: 'Datos', key: 'data_quality' },
       { label: 'Estado', html: o => `<span class="pill ${o.status === 'error' ? 'err' : o.status === 'researched' ? 'accent' : o.status === 'converted' ? 'ok' : ''}" title="${h(o.status_reason || '')}">${STATUS[o.status] || o.status}</span>` },
       { label: 'Detectada', get: o => fmtDate(o.created_at) },
+      { label: '', html: o => ['researched', 'detected', 'discarded', 'rejected', 'error'].includes(o.status) ? `<button class="btn sm primary" data-produce="${o.id}" data-st="${o.status}">Producir</button>` : '' },
     ], items, { empty: 'Sin oportunidades. Ejecute el descubrimiento diario o cree una manualmente.', cls: 'tall' });
     view.querySelectorAll('[data-id]').forEach(a => a.onclick = (e) => { e.preventDefault(); openOpportunity(+a.dataset.id, load); });
+    view.querySelectorAll('[data-produce]').forEach(b => b.onclick = async () => {
+      if (['discarded', 'rejected', 'error'].includes(b.dataset.st) && !confirm('Este tema fue descartado. La página se construirá igualmente y pasará por las comprobaciones de calidad; usted la aprueba antes de publicarla. ¿Continuar?')) return;
+      await action(() => post(`/api/opportunities/${b.dataset.produce}/produce`), 'Enviada a producción');
+      load();
+    });
   }
   view.querySelector('#f-status').onchange = (e) => { f.status = e.target.value; load(); };
   view.querySelector('#f-country').oninput = debounce((e) => { f.country = e.target.value.trim(); if (!f.country || f.country.length === 2) load(); }, 300);
@@ -98,6 +104,11 @@ async function discoveryPage(view, actions) {
         { label: 'Fuentes', r: 1, get: o => o.sources.length }, { label: 'Riesgos', get: o => (o.risks || []).slice(0, 2).join('; ') }, { label: 'Costo est.', r: 1, get: o => o.est_cost_usd != null ? fmtUsd(o.est_cost_usd, 3) : '—' },
         { label: 'Puntuación', r: 1, get: o => fmtN(o.score, 2) }, { label: 'Estado', get: o => STATUS[o.status] || o.status }], opps.items, { empty: 'Sin nichos descubiertos todavía' })}</div>`;
     view.querySelectorAll('[data-id]').forEach(a => a.onclick = (e) => { e.preventDefault(); openOpportunity(+a.dataset.id, load); });
+    view.querySelectorAll('[data-produce]').forEach(b => b.onclick = async () => {
+      if (['discarded', 'rejected', 'error'].includes(b.dataset.st) && !confirm('Este tema fue descartado. La página se construirá igualmente y pasará por las comprobaciones de calidad; usted la aprueba antes de publicarla. ¿Continuar?')) return;
+      await action(() => post(`/api/opportunities/${b.dataset.produce}/produce`), 'Enviada a producción');
+      load();
+    });
   }
   await load();
   const off = onLive(debounce((ev) => { if (ev.type === 'opportunity' || (ev.type === 'task' && /discover|analyze/.test(ev.data?.kind || ''))) load(); }, 1000));

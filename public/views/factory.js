@@ -200,6 +200,7 @@ export async function openOpportunity(id, onDone) {
     <div class="actions">
       ${['detected', 'error'].includes(o.status) ? '<button class="btn" data-a="research">Investigar ahora</button>' : ''}
       ${['researched', 'detected'].includes(o.status) ? '<button class="btn primary" data-a="produce">Enviar a producción</button>' : ''}
+      ${['discarded', 'rejected', 'error'].includes(o.status) ? '<button class="btn primary" data-a="produce" data-force="1">Producir de todos modos</button>' : ''}
       ${!['converted', 'queued', 'rejected'].includes(o.status) ? '<button class="btn danger" data-a="reject">Rechazar</button>' : ''}
     </div>
     <dl class="kv"><dt>Estado</dt><dd><span class="pill">${h(o.status)}</span> ${h(o.status_reason || '')}</dd>
@@ -217,6 +218,7 @@ export async function openOpportunity(id, onDone) {
     <div class="card"><h3>Fuentes (${o.sources.length})</h3>${o.sources.length ? `<ul class="small">${o.sources.map(s => `<li>${/^https?:/.test(s.url) ? `<a href="${h(s.url)}" target="_blank" rel="noopener noreferrer">${h(s.title || s.url)}</a>` : h(s.title)} <span class="dim">${h(s.kind || '')}</span></li>`).join('')}</ul>` : '<div class="empty">Sin fuentes todavía</div>'}</div>`, { onClose: onDone });
   dr.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
     const a = b.dataset.a;
+    if (b.dataset.force && !confirm('Este tema fue descartado. La página se construirá igualmente y pasará por las comprobaciones de calidad; usted la aprueba antes de publicarla. ¿Continuar?')) return;
     const payload = a === 'reject' ? { reason: prompt('Motivo') || undefined } : {};
     await action(() => post(`/api/opportunities/${id}/${a}`, payload), a === 'produce' ? 'Enviada a producción' : a === 'research' ? 'Investigación en cola' : 'Rechazada');
     closeDrawer(); onDone?.();

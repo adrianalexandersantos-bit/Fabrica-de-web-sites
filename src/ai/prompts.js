@@ -28,14 +28,15 @@ ${opportunity?.rationale ? `Why this page: ${opportunity.rationale}\n` : ''}${re
 
 export const RESEARCH_SYSTEM = `You are a market researcher for a portfolio of free web tools monetized with display ads.
 Use web search to check real demand, the current competing pages and whether a clearly better free page can be built.
-Be skeptical: recommend "no_go" when the space is saturated by strong sites, the need is not real, maintenance is heavy, or policies make it unsuitable for AdSense.
+Verdict rules: answer "no_go" ONLY when the need is not real, the page cannot be built as a useful free tool or guide, it would break Google publisher policies, or it needs professional advice we cannot give safely.
+Existing competitors are NOT a reason for "no_go": almost every useful topic has competitors, and a clear, well-made page in the target language can still win visits. Report how hard it is in "competition" (0-1) instead; the score uses it.
 Never invent sources or numbers. Finish your answer with one JSON object in a \`\`\`json code block.`;
 
 // Modo económico: sin búsqueda web nueva; se evalúa con la evidencia ya verificada al descubrir el tema.
 export const RESEARCH_SYSTEM_ECONOMY = `You are a market researcher for a portfolio of free web tools monetized with display ads.
 You have no web access in this step: judge from the evidence and verified sources provided (found by an earlier web search) and from your own knowledge.
-Be realistic: recommend "no_go" when the need is not real, the space is obviously dominated by strong sites, maintenance is heavy, or policies make it unsuitable for AdSense.
-Recommend "go" when there is evidence of demand and a clearly useful, well-made free page in the target language can compete (many non-English niches are under-served).
+Verdict rules: answer "no_go" ONLY when the need is not real, the page cannot be built as a useful free tool or guide, it would break Google publisher policies, or it needs professional advice we cannot give safely.
+Existing competitors are NOT a reason for "no_go": almost every useful topic has competitors, and a clear, well-made page in the target language can still win visits (many non-English niches are under-served). Report how hard it is in "competition" (0-1) instead; the score uses it.
 Never invent sources, URLs or numbers; leave competitors empty if you do not know them. Finish your answer with one JSON object in a \`\`\`json code block.`;
 
 export function researchPrompt(opp, pageTypes) {

@@ -167,3 +167,15 @@ test('el panel se puede instalar como app (manifiesto, iconos y service worker)'
   assert.equal(sw.headers['cache-control'], 'no-cache');
   assert.match((await app.inject({ url: '/' })).body, /rel="manifest"/);
 });
+
+test('un tema descartado se puede mandar a producción a mano', async () => {
+  const { createOpportunity } = await import('../src/engine/opportunities.js');
+  const { q } = await import('../src/db/index.js');
+  const r = createOpportunity({ title: 'Calculadora de propinas para grupos', page_type: 'calculator', category: 'Finanzas personales' });
+  assert.ok(r.opportunity, r.skipped);
+  q.run(`UPDATE opportunities SET status='discarded', status_reason='Investigación: no_go — hay competencia' WHERE id=?`, r.opportunity.id);
+  const res = await app.inject({ method: 'POST', url: `/api/opportunities/${r.opportunity.id}/produce`, headers: H() });
+  assert.equal(res.statusCode, 200, res.body);
+  assert.ok(res.json().production.id);
+  assert.equal(q.get('SELECT status FROM opportunities WHERE id=?', r.opportunity.id).status, 'queued');
+});
