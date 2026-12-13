@@ -57,6 +57,12 @@ export async function buildApp({ logger = false } = {}) {
   await app.register(systemRoutes);
   await app.register(setupRoutes);
 
+  // El service worker y el manifiesto no se guardan en caché, para que las actualizaciones lleguen enseguida.
+  app.addHook('onSend', async (req, reply, payload) => {
+    if (req.url === '/sw.js' || req.url === '/manifest.webmanifest') reply.header('cache-control', 'no-cache');
+    if (req.url === '/manifest.webmanifest') reply.header('content-type', 'application/manifest+json; charset=utf-8');
+    return payload;
+  });
   const nm = path.join(config.root, 'node_modules');
   await app.register(fastifyStatic, { root: path.join(config.root, 'public'), prefix: '/', index: ['index.html'] });
   const vendor = { 'd3-geo.js': 'd3-geo/dist/d3-geo.min.js', 'd3-array.js': 'd3-array/dist/d3-array.min.js', 'topojson.js': 'topojson-client/dist/topojson-client.min.js', 'countries-110m.json': 'world-atlas/countries-110m.json' };

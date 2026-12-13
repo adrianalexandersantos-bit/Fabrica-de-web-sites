@@ -33,17 +33,35 @@ export function navigate(path, replace = false) {
   render();
 }
 
+// ---------- App instalable (PWA) ----------
+let installPrompt = null;
+function showInstall() {
+  const el = document.getElementById('install');
+  if (el) el.hidden = !installPrompt || matchMedia('(display-mode: standalone)').matches;
+}
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; showInstall(); });
+window.addEventListener('appinstalled', () => { installPrompt = null; showInstall(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+
 function shell() {
   root.innerHTML = `<div class="app" id="app">
     <nav class="sidebar" aria-label="Menú principal">
       <div class="brand"><span class="logo">W</span> WebFactory AI</div>
       <div id="nav"></div>
       <div class="foot"><div><span class="live-dot" id="live-dot"></span><span id="live-text">Conectando…</span></div>
-        <div style="margin-top:6px"><a href="/asistente" data-link>Asistente de configuración</a></div><div style="margin-top:6px">${h(user.username)} · <a href="#" id="logout">Salir</a></div></div>
+        <div id="install" style="margin-top:6px" hidden><a href="#" id="install-btn">⤓ Instalar app en el escritorio</a></div><div style="margin-top:6px"><a href="/asistente" data-link>Asistente de configuración</a></div><div style="margin-top:6px">${h(user.username)} · <a href="#" id="logout">Salir</a></div></div>
     </nav>
     <div class="main"><header class="topbar"><button class="menu-btn" id="menu-btn" aria-label="Menú">☰</button><h1 id="title"></h1><div class="spacer"></div><div id="top-actions" class="row"></div></header>
       <section class="content" id="view"></section></div></div>`;
   document.getElementById('logout').onclick = async (e) => { e.preventDefault(); await post('/api/auth/logout'); disconnectLive(); user = null; boot(); };
+  showInstall();
+  document.getElementById('install-btn').onclick = async (e) => {
+    e.preventDefault();
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice.catch(() => {});
+    installPrompt = null; showInstall();
+  };
   document.getElementById('menu-btn').onclick = () => document.getElementById('app').classList.toggle('nav-open');
   onLiveStatus((on) => {
     document.getElementById('live-dot')?.classList.toggle('on', on);

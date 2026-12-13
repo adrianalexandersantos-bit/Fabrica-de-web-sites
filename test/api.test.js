@@ -154,3 +154,16 @@ test('asistente: estado de pasos, ruta de publicación por defecto y autorizaci�
   assert.equal(fin.json().steps.find(s => s.id === 'finish').done, true);
   assert.ok(q.get(`SELECT 1 FROM tasks WHERE kind='sync.ga4'`), 'primera sincronización encolada');
 });
+
+test('el panel se puede instalar como app (manifiesto, iconos y service worker)', async () => {
+  const m = await app.inject({ url: '/manifest.webmanifest' });
+  assert.equal(m.statusCode, 200);
+  assert.match(m.headers['content-type'], /application\/manifest\+json/);
+  const man = JSON.parse(m.body);
+  assert.equal(man.display, 'standalone');
+  for (const i of man.icons) assert.equal((await app.inject({ url: i.src })).statusCode, 200, i.src);
+  const sw = await app.inject({ url: '/sw.js' });
+  assert.equal(sw.statusCode, 200);
+  assert.equal(sw.headers['cache-control'], 'no-cache');
+  assert.match((await app.inject({ url: '/' })).body, /rel="manifest"/);
+});
