@@ -18,7 +18,7 @@ Estado: ✅ implementado y probado · 🟡 implementado, requiere credenciales o
 | 10 | Publicación automática: archivos, configuración, versión, URL, despliegue, verificación pública, GA, AdSense, enlaces internos, sitemap, registro | ✅ (localfs) / 🟡 (ssh) | `src/publish/*` |
 | 11 | Control de calidad previo a publicar (10 controles); consolidar, mejorar o retirar páginas de bajo valor | ✅ | `src/quality/gate.js`, `engine.optimize` |
 | 12 | Transparencia de métricas: fuente, fecha y tipo (real, estimado, proyección, pendiente, no disponible, demo); sin % desde base cero | ✅ | `src/lib/metrics.js`, `docs/DATA-PROVENANCE.md` |
-| 13 | Backend, automatizaciones, integraciones, base de datos y publicación reales, verificados con pruebas | ✅ | `test/*` (42 pruebas) |
+| 13 | Backend, automatizaciones, integraciones, base de datos y publicación reales, verificados con pruebas | ✅ | `test/*` (46 pruebas) |
 
 ## Próximos pasos
 

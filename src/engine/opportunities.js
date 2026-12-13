@@ -26,6 +26,17 @@ export function findSimilar(title, pageType) {
   return null;
 }
 
+/** Dominios activos con su idioma y país por defecto (el dominio por defecto primero). */
+export function siteMarkets() {
+  const def = getSetting('factory.default_domain_id');
+  return q.all(`SELECT id, hostname, default_language, default_country FROM domains WHERE status='active' ORDER BY (id = ?) DESC, id`, def ?? -1)
+    .map(d => ({ id: d.id, hostname: d.hostname, language: (d.default_language || 'en').toLowerCase().slice(0, 2), country: (d.default_country || 'US').toUpperCase() }));
+}
+
+export function domainForLanguage(language) {
+  return siteMarkets().find(d => d.language === String(language || '').toLowerCase().slice(0, 2)) || null;
+}
+
 /**
  * Crea una oportunidad (o devuelve null si es duplicada).
  * sources: [{url,title,kind}] — se exige al menos una fuente para descubrimiento.
@@ -34,8 +45,13 @@ export function createOpportunity(o) {
   const types = enabledTypes();
   const pageType = types.includes(o.page_type) ? o.page_type : null;
   if (!pageType) return { skipped: `Tipo de página no disponible: ${o.page_type}` };
-  const country = (o.country || getSetting('markets.primary_country')).toUpperCase().slice(0, 2);
-  const language = (o.language || 'en').toLowerCase().slice(0, 2);
+  const sites = siteMarkets();
+  const language = (o.language || sites[0]?.language || 'en').toLowerCase().slice(0, 2);
+  // Cada oportunidad debe poder publicarse en un dominio del mismo idioma.
+  const domain = o.domain_id ? sites.find(d => d.id === o.domain_id) : domainForLanguage(language);
+  if (sites.length && !domain) return { skipped: `No hay ningún dominio activo en idioma "${language}"` };
+  if (domain && domain.language !== language) return { skipped: `El dominio ${domain.hostname} es en "${domain.language}", no en "${language}"` };
+  const country = (o.country || domain?.country || getSetting('markets.primary_country')).toUpperCase().slice(0, 2);
   const key = dedupeKey(o.title, pageType, country, language);
   if (q.get('SELECT 1 FROM opportunities WHERE dedupe_key = ?', key)) return { skipped: 'Duplicada (misma clave)' };
   const similar = findSimilar(o.title, pageType);
@@ -43,7 +59,7 @@ export function createOpportunity(o) {
   const categoryId = o.category_id ?? ensureCategory(o.category);
   const isExploration = o.is_exploration ?? (categoryId ? !q.get(`SELECT 1 FROM pages WHERE category_id = ? AND status='published'`, categoryId) : true);
   const r = q.run(`INSERT INTO opportunities (title, page_type, category_id, country, language, domain_id, keyword, rationale, sources, risks, origin, is_exploration, dedupe_key, data_quality, est_cost_usd)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, o.title.slice(0, 200), pageType, categoryId, country, language, o.domain_id ?? null, o.keyword ?? null, o.rationale ?? null,
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, o.title.slice(0, 200), pageType, categoryId, country, language, domain?.id ?? null, o.keyword ?? null, o.rationale ?? null,
     JSON.stringify(o.sources || []), JSON.stringify(o.risks || []), o.origin || 'manual', isExploration ? 1 : 0, key, o.data_quality || 'low', o.est_cost_usd ?? null);
   const id = Number(r.lastInsertRowid);
   rescore(id);
@@ -64,6 +80,10 @@ export function rescore(id, ctx = {}) {
 registerHandler('opportunity.research', async ({ opportunityId }, task) => {
   const opp = q.get('SELECT * FROM opportunities WHERE id = ?', opportunityId);
   if (!opp || !['detected', 'error'].includes(opp.status)) return { skipped: opp?.status };
+  if (siteMarkets().length && !domainForLanguage(opp.language)) {
+    q.run(`UPDATE opportunities SET status='discarded', status_reason=?, updated_at=? WHERE id=?`, `Sin dominio activo en idioma "${opp.language}"`, nowIso(), opp.id);
+    return { skipped: 'idioma sin dominio' };
+  }
   q.run(`UPDATE opportunities SET status='researching', attempts=attempts+1, updated_at=? WHERE id=?`, nowIso(), opp.id);
   emit('opportunity', { id: opp.id, status: 'researching' });
   const t0 = Date.now();

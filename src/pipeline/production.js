@@ -1,5 +1,6 @@
 // Ciclo de producción de una página: construir → comprobar → revisar →
 // aprobación → publicar. El estado del Kanban es exactamente el de esta tabla.
+import { domainForLanguage } from '../engine/opportunities.js';
 import { q, nowIso, parseJson } from '../db/index.js';
 import { enqueue, cancelTasks } from '../queue/queue.js';
 import { emit, logActivity } from '../lib/events.js';
@@ -64,8 +65,8 @@ export function createProductionFromOpportunity(oppId, { priority = null } = {})
   const opp = q.get('SELECT * FROM opportunities WHERE id = ?', oppId);
   if (!opp) throw new Error('Oportunidad inexistente');
   if (['converted', 'queued'].includes(opp.status)) throw new Error('La oportunidad ya está en producción');
-  const domainId = opp.domain_id || defaultDomainId();
-  if (!domainId) throw new NonRetryableError('No hay dominios activos configurados');
+  const domainId = opp.domain_id || domainForLanguage(opp.language)?.id || null;
+  if (!domainId) throw new NonRetryableError(defaultDomainId() ? `No hay ningún dominio activo en idioma "${opp.language}"` : 'No hay dominios activos configurados');
   const research = parseJson(opp.research, {});
   let pageType = research.recommended_page_type && enabledTypes().includes(research.recommended_page_type) ? research.recommended_page_type : opp.page_type;
   if (!enabledTypes().includes(pageType)) throw new NonRetryableError(`El tipo de página ${pageType} está desactivado`);

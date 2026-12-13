@@ -9,7 +9,7 @@ import { aiCall, spend, providerStatus } from '../ai/provider.js';
 import { DISCOVERY_SYSTEM, discoveryPrompt, expansionPrompt, EXPANSION_SCHEMA } from '../ai/prompts.js';
 import { enabledTypes } from '../pagetypes/registry.js';
 import { categoryPerformance, pagePerformance, countryRpm } from './scoring.js';
-import { createOpportunity, rescore } from './opportunities.js';
+import { createOpportunity, rescore, siteMarkets } from './opportunities.js';
 import { createProductionFromOpportunity, createOptimization } from '../pipeline/production.js';
 import { unpublishPage } from '../publish/publisher.js';
 import { syncGa4 } from '../integrations/ga4.js';
@@ -56,10 +56,12 @@ export async function analyzeAndExpand() {
   for (const c of ranked) {
     const topPages = q.all(`SELECT title, url FROM pages WHERE category_id = ? AND status='published' LIMIT 10`, c.category_id);
     const queries = q.all(`SELECT g.value, SUM(g.impressions) impressions FROM gsc_daily g WHERE g.dimension='query' AND g.date >= ? AND g.domain_id IN (SELECT DISTINCT domain_id FROM pages WHERE category_id = ?) GROUP BY g.value ORDER BY impressions DESC LIMIT 40`, start, c.category_id);
-    const country = q.get(`SELECT country FROM pages WHERE category_id = ? GROUP BY country ORDER BY COUNT(*) DESC LIMIT 1`, c.category_id)?.country || getSetting('markets.primary_country');
-    const res = await aiCall({ operation: 'expansion', system: DISCOVERY_SYSTEM, prompt: expansionPrompt({ category: c.category, topPages, queries, pageTypes: enabledTypes(), country }), schema: EXPANSION_SCHEMA, effort: 'low', maxTokens: 8000 });
+    const main = q.get(`SELECT country, language FROM pages WHERE category_id = ? GROUP BY country, language ORDER BY COUNT(*) DESC LIMIT 1`, c.category_id);
+    const country = main?.country || getSetting('markets.primary_country');
+    const language = main?.language || siteMarkets()[0]?.language || 'en';
+    const res = await aiCall({ operation: 'expansion', system: DISCOVERY_SYSTEM, prompt: expansionPrompt({ category: c.category, topPages, queries, pageTypes: enabledTypes(), country, language }), schema: EXPANSION_SCHEMA, effort: 'low', maxTokens: 8000 });
     for (const p of res.json.proposals || []) {
-      const r = createOpportunity({ ...p, category_id: c.category_id, country, origin: 'expansion', is_exploration: false, data_quality: c.data_quality,
+      const r = createOpportunity({ ...p, category_id: c.category_id, country, language, origin: 'expansion', is_exploration: false, data_quality: c.data_quality,
         sources: queries.length ? [{ url: `search-console:${c.category}`, title: `Consultas reales de Search Console (${queries.length})`, kind: 'search_console' }] : [] });
       if (r.opportunity) created++;
     }
@@ -75,8 +77,10 @@ export async function discover() {
   const run = Number(q.run('INSERT INTO discovery_runs (started_at) VALUES (?)', nowIso()).lastInsertRowid);
   try {
     const categories = q.all('SELECT name FROM categories ORDER BY id').map(c => c.name);
+    const sites = siteMarkets();
+    if (!sites.length) return { skipped: 'No hay dominios activos' };
     const res = await aiCall({ operation: 'discovery', system: DISCOVERY_SYSTEM, webSearch: true, expectJson: true, effort: getSetting('ai.effort_research'), maxTokens: 16000,
-      prompt: discoveryPrompt({ existingCategories: categories, pageTypes: enabledTypes(), primaryCountry: getSetting('markets.primary_country'), international: getSetting('markets.allow_international') }) });
+      prompt: discoveryPrompt({ existingCategories: categories, pageTypes: enabledTypes(), primaryCountry: getSetting('markets.primary_country'), international: getSetting('markets.allow_international'), sites }) });
     const found = new Set(res.sources.map(s => s.url));
     let accepted = 0; const notes = [];
     for (const p of res.json?.proposals || []) {
@@ -100,6 +104,13 @@ registerHandler('engine.discover', () => discover());
 
 // ---------- Piloto automático: selecciona y lanza trabajo respetando límites ----------
 export function autopilotTick() {
+  // Descartar (sin gastar IA) las oportunidades cuyo idioma no tiene ningún dominio activo.
+  const langs = [...new Set(siteMarkets().map(d => d.language))];
+  if (langs.length) {
+    const r = q.run(`UPDATE opportunities SET status='discarded', status_reason=?, updated_at=? WHERE status IN ('detected','researched') AND language NOT IN (${langs.map(() => '?').join(',')})`,
+      `Sin dominio activo en su idioma (dominios: ${langs.join(', ')})`, nowIso(), ...langs);
+    if (r.changes) logActivity({ action: 'Oportunidades descartadas por idioma', label: `${r.changes} sin dominio en su idioma (${langs.join(', ')})`, status: 'info' });
+  }
   if (!getSetting('factory.auto_mode')) return { skipped: 'Modo automático desactivado' };
   const ai = providerStatus();
   if (!ai.ready) return { skipped: ai.note };

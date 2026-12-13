@@ -69,22 +69,26 @@ Search the web for emerging trends, recurring user problems (forums, Q&A sites),
 Only propose ideas with real evidence of demand and a feasible, clearly better free page. Every proposal must cite URLs you actually found.
 Finish with one JSON object in a \`\`\`json code block.`;
 
-export function discoveryPrompt({ existingCategories, pageTypes, primaryCountry, international, max = 8 }) {
+export function discoveryPrompt({ existingCategories, pageTypes, primaryCountry, international, sites = [], max = 8 }) {
+  const langs = [...new Set(sites.map(s => s.language))];
   return `Find up to ${max} NEW opportunities outside or adjacent to our current categories.
 Current categories: ${existingCategories.length ? existingCategories.join(', ') : '(none yet)'}
 Page types we can build: ${pageTypes.join(', ')}
-Primary market: ${primaryCountry}${international ? '; international markets are allowed when evidence justifies them' : ''}
+${sites.length ? `Our websites (every proposal MUST be for one of these languages; write the title and keyword in that language and research demand among its speakers):
+${sites.map(s => `- ${s.hostname}: language "${s.language}", main country ${s.country}`).join('\n')}
+Audience: all countries where that language is spoken${international ? '' : `, focusing on ${primaryCountry}`}. Set "country" to the country with the strongest evidence of demand.`
+    : `Primary market: ${primaryCountry}${international ? '; international markets are allowed when evidence justifies them' : ''}`}
 
-Return {"proposals":[{"title":string,"page_type":string,"category":string,"keyword":string,"country":string (ISO-2),"language":string (ISO-639-1),
+Return {"proposals":[{"title":string,"page_type":string,"category":string,"keyword":string,"country":string (ISO-2),"language":string (ISO-639-1${langs.length ? `, one of: ${langs.join(', ')}` : ''}),
 "rationale":string,"evidence":[string],"source_urls":[string],"risks":[string],"est_cost_level":"low"|"medium"|"high","utility":0-1,"competition":0-1}]}`;
 }
 
-export function expansionPrompt({ category, topPages, queries, pageTypes, country }) {
+export function expansionPrompt({ category, topPages, queries, pageTypes, country, language = 'en' }) {
   return `Our category "${category}" performs well. Propose up to 5 related free tools/pages that serve adjacent needs of the same users.
 Top pages: ${topPages.map(p => p.title).join('; ') || '-'}
 Real Search Console queries from these pages (impressions in the last 28 days):
 ${queries.map(x => `- ${x.value} (${x.impressions})`).join('\n') || '-'}
-Page types available: ${pageTypes.join(', ')}. Country: ${country}.
+Page types available: ${pageTypes.join(', ')}. Country: ${country}. Language: ${language} (write titles and keywords in this language).
 Do not duplicate existing pages. Return {"proposals":[{"title":string,"page_type":string,"keyword":string,"rationale":string,"utility":0-1}]}`;
 }
 
