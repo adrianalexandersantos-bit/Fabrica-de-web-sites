@@ -110,11 +110,14 @@ stage('production.test', 'testing', async (p) => {
   const result = { cases, passed: failed.length === 0, browser: browser.available, ran_at: nowIso(), duration_ms: Date.now() - t0 };
   updateProduction(p.id, { test_result: JSON.stringify(result) });
   prodLog(p.id, `Pruebas: ${cases.length - failed.length}/${cases.length} correctas${browser.available ? ' (incluye navegador)' : ''}`, { stage: 'testing', level: failed.length ? 'warn' : 'info', data: failed });
-  if (failed.length) {
+  // Flexible: un intento de corrección; si sigue fallando, pasa a revisión con avisos y decide la persona.
+  const flexible = getSetting('quality.strictness') !== 'strict';
+  if (failed.length && !(flexible && p.attempts >= 2)) {
     activity(getProduction(p.id), 'Error encontrado', 'error', { durationMs: Date.now() - t0, data: { failed: failed.map(f => f.name) } });
     return sendBackToBuild(getProduction(p.id), failed.map(f => `Prueba fallida: ${f.name}${f.expected != null ? ` (esperado ${f.expected}, obtenido ${f.got})` : ''}${f.error ? ` — ${f.error}` : ''}`), 'testing');
   }
-  activity(getProduction(p.id), 'Prueba aprobada', 'ok', { durationMs: Date.now() - t0 });
+  if (failed.length) prodLog(p.id, `Pasa a revisión con ${failed.length} prueba(s) fallida(s) como aviso (modo flexible)`, { stage: 'testing', level: 'warn' });
+  else activity(getProduction(p.id), 'Prueba aprobada', 'ok', { durationMs: Date.now() - t0 });
   updateProduction(p.id, { steps_done: 2 });
   setStage(p.id, 'reviewing', 'waiting');
   enqueue('production.review', { productionId: p.id }, { priority: p.priority, dedupeKey: `prod:${p.id}:review` });
@@ -134,6 +137,8 @@ stage('production.review', 'reviewing', async (p) => {
   const gate = await runQualityGate({ production: p, spec, html: p.html, testResult: parseJson(p.test_result), costUsd: productionCost(p.id), aiReview, excludePageId: p.page_id });
   updateProduction(p.id, { review_result: JSON.stringify({ ...gate, fingerprint: undefined, aiReview, ran_at: nowIso() }) });
   const failed = gate.checks.filter(c => !c.ok && c.blocking);
+  const warnings = gate.checks.filter(c => !c.ok && !c.blocking);
+  if (warnings.length) prodLog(p.id, `Avisos para revisar al aprobar: ${warnings.map(c => c.label).join('; ')}`, { stage: 'reviewing', level: 'warn' });
   prodLog(p.id, `Control de calidad: ${gate.checks.length - failed.length}/${gate.checks.length}`, { stage: 'reviewing', level: failed.length ? 'warn' : 'info', data: failed });
   if (!gate.passed) {
     const hard = failed.filter(c => ['unique', 'policy', 'security'].includes(c.id));

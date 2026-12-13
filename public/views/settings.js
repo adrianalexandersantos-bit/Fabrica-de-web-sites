@@ -19,6 +19,7 @@ const GROUPS = {
     ['scoring.weights', 'Pesos de la puntuación de oportunidades', { json: true }],
   ]],
   calidad: ['Calidad', [
+    ['quality.strictness', 'Exigencia del control de calidad', { options: [['flexible', 'Flexible: sólo bloquean seguridad, políticas de Google y duplicados; el resto avisa y usted decide'], ['strict', 'Estricta: cualquier comprobación fallida bloquea la página']] }],
     ['quality.min_words', 'Palabras mínimas de contenido útil'],
     ['quality.max_similarity', 'Similitud máxima con páginas existentes (0–1)', { step: 0.01 }],
     ['quality.require_sources', 'Exigir fuentes verificables'],

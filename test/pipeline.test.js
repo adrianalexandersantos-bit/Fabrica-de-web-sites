@@ -111,7 +111,25 @@ test('rechaza duplicados en revisión', async () => {
   assert.match(p.error, /No duplica|Tema duplicado/);
 });
 
+test('modo flexible: tras un intento de corrección, pasa a aprobación con las pruebas fallidas como aviso', async () => {
+  setSetting('factory.max_build_attempts', 3);
+  specFor = () => { const s = bmiSpec({ title: 'Hip to waist ratio tool' }); s.tool.examples[0].expected[0].value = 99; return s; };
+  const { opportunity } = createOpportunity({ title: 'Hip to waist ratio tool', page_type: 'calculator', origin: 'manual' });
+  q.run(`UPDATE opportunities SET status='researched', score=0.9 WHERE id=?`, opportunity.id);
+  setSetting('quality.max_similarity', 0.99);
+  const prod = createProductionFromOpportunity(opportunity.id);
+  await pool.drain();
+  const p = q.get('SELECT * FROM productions WHERE id=?', prod.id);
+  assert.equal(p.stage, 'awaiting_approval', p.error);
+  assert.equal(p.attempts, 2, 'un intento de corrección');
+  assert.ok(q.get(`SELECT 1 FROM production_logs WHERE production_id=? AND message LIKE 'Pasa a revisión con%'`, prod.id));
+  q.run(`UPDATE productions SET stage='cancelled' WHERE id=?`, prod.id);
+  setSetting('quality.max_similarity', 0.45);
+  specFor = () => bmiSpec();
+});
+
 test('pruebas fallidas devuelven a construcción con retroalimentación y agotan intentos', async () => {
+  setSetting('quality.strictness', 'strict');
   setSetting('factory.max_build_attempts', 2);
   specFor = () => { const s = bmiSpec({ title: 'Waist to height ratio calculator' }); s.tool.examples[0].expected[0].value = 99; return s; };
   const { opportunity } = createOpportunity({ title: 'Waist to height ratio calculator', page_type: 'calculator', origin: 'manual' });
@@ -136,6 +154,7 @@ test('pruebas fallidas devuelven a construcción con retroalimentación y agotan
   assert.equal(p2.stage, 'published', p2.error);
   setSetting('factory.approval_mode', 'manual');
   setSetting('quality.max_similarity', 0.45);
+  setSetting('quality.strictness', 'flexible');
   specFor = () => bmiSpec();
 });
 

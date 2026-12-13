@@ -6,7 +6,7 @@ export const DEFAULT_SETTINGS = {
   'factory.approval_mode': 'manual',          // manual | auto (publicar sin aprobación humana)
   'factory.max_pages_per_day': 1,             // capacidad configurable; no es una meta
   'factory.max_concurrent_productions': 2,
-  'factory.min_opportunity_score': 0.55,      // por debajo no se produce
+  'factory.min_opportunity_score': 0.5,       // por debajo no se produce
   'factory.max_build_attempts': 3,
   'factory.exploration_share': 0.2,           // fracción del presupuesto para categorías nuevas
   'factory.default_domain_id': null,
@@ -35,6 +35,7 @@ export const DEFAULT_SETTINGS = {
   'quality.check_source_urls': true,
   'quality.max_cost_per_page_usd': 2,
   'quality.ai_review': true,
+  'quality.strictness': 'flexible',           // flexible: sólo bloquean seguridad, políticas y duplicados; el resto avisa | strict
   'quality.browser_smoke_test': 'auto',       // auto | required | off
   'publish.verify_public_url': true,
   'publish.related_links_rebuild_limit': 25,

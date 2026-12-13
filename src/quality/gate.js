@@ -45,7 +45,12 @@ async function checkUrl(url) {
  */
 export async function runQualityGate({ production, spec, html, testResult, costUsd = 0, aiReview = null, checkSources = true, excludePageId = null }) {
   const checks = [];
-  const add = (id, label, ok, detail = null, blocking = true) => checks.push({ id, label, ok: !!ok, blocking, detail });
+  // Modo flexible (por defecto): sólo bloquean seguridad, políticas y duplicados; lo demás queda
+  // como aviso para que la persona decida al aprobar.
+  const strict = getSetting('quality.strictness') === 'strict';
+  const HARD = ['unique', 'policy', 'security'];
+  const add = (id, label, ok, detail = null, blocking = true) => checks.push({ id, label, ok: !!ok, blocking: blocking && (strict || HARD.includes(id)), detail });
+  const minAi = strict ? 0.6 : 0.5;
   const text = stripHtml(html);
   const words = wordCount(text);
 
@@ -73,7 +78,7 @@ export async function runQualityGate({ production, spec, html, testResult, costU
 
   // 4. Contenido original (revisión IA si está activa)
   if (aiReview) {
-    add('original', 'Contenido original y útil (revisión IA)', aiReview.originality >= 0.6 && aiReview.value >= 0.6, `originalidad ${aiReview.originality}, valor ${aiReview.value}${aiReview.issues?.length ? ' — ' + aiReview.issues.join('; ') : ''}`);
+    add('original', 'Contenido original y útil (revisión IA)', aiReview.originality >= minAi && aiReview.value >= minAi, `originalidad ${aiReview.originality}, valor ${aiReview.value}${aiReview.issues?.length ? ' — ' + aiReview.issues.join('; ') : ''}`);
   } else {
     add('original', 'Contenido original (revisión IA desactivada)', true, 'Sólo control de similitud interna', false);
   }
