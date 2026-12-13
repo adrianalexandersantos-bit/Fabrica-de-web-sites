@@ -34,6 +34,7 @@ async function modelPage(view) {
     <label>Modelo<select class="inp" name="ai.model">${[...MODELS, ...(MODELS.some(m => m.id === s['ai.model']) ? [] : [{ id: s['ai.model'], name: s['ai.model'] }])].map(m => `<option value="${h(m.id)}" ${m.id === s['ai.model'] ? 'selected' : ''}>${h(m.name)}</option>`).join('')}</select></label>
     <label>Esfuerzo al construir<select class="inp" name="ai.effort_build">${['low', 'medium', 'high', 'xhigh', 'max'].map(e => `<option ${e === s['ai.effort_build'] ? 'selected' : ''}>${e}</option>`).join('')}</select></label>
     <label>Esfuerzo al investigar<select class="inp" name="ai.effort_research">${['low', 'medium', 'high', 'xhigh', 'max'].map(e => `<option ${e === s['ai.effort_research'] ? 'selected' : ''}>${e}</option>`).join('')}</select></label>
+    <label class="full" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="ai.economy_mode" ${s['ai.economy_mode'] ? 'checked' : ''}><span><b>Modo económico</b> — investiga cada tema con las pruebas que ya encontró al descubrirlo, sin volver a buscar en internet, y como máximo 3 búsquedas por ronda de descubrimiento. Cuesta varias veces menos por página; la investigación es algo menos completa.</span></label>
     <label>Búsquedas web máx. por investigación<input class="inp" type="number" min="0" max="20" name="ai.max_web_searches" value="${s['ai.max_web_searches']}"></label>
     <label>Búsqueda web (USD por 1.000)<input class="inp" type="number" step="0.01" min="0" name="ai.web_search_usd_per_1000" value="${s['ai.web_search_usd_per_1000']}"></label>
     <div class="full"><button class="btn primary">Guardar</button></div></form>
@@ -43,6 +44,7 @@ async function modelPage(view) {
   view.querySelector('#mf').onsubmit = (e) => {
     e.preventDefault();
     const b = Object.fromEntries(new FormData(e.target));
+    b['ai.economy_mode'] = !!e.target['ai.economy_mode'].checked;
     b['ai.max_web_searches'] = Number(b['ai.max_web_searches']); b['ai.web_search_usd_per_1000'] = Number(b['ai.web_search_usd_per_1000']);
     action(() => patch('/api/settings', b), 'Guardado');
   };

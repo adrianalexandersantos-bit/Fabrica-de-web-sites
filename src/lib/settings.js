@@ -18,6 +18,7 @@ export const DEFAULT_SETTINGS = {
   'ai.effort_build': 'medium',
   'ai.effort_research': 'medium',
   'ai.max_web_searches': 5,
+  'ai.economy_mode': true,                    // investigar sin búsqueda web nueva y limitar búsquedas al descubrir
   // Tarifas USD por millón de tokens (editables; usadas para estimar costos).
   'ai.pricing': {
     'claude-opus-5-5': { input: 4, output: 20, cache_read: 0.2 },

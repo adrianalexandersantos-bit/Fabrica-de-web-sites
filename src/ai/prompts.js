@@ -31,13 +31,22 @@ Use web search to check real demand, the current competing pages and whether a c
 Be skeptical: recommend "no_go" when the space is saturated by strong sites, the need is not real, maintenance is heavy, or policies make it unsuitable for AdSense.
 Never invent sources or numbers. Finish your answer with one JSON object in a \`\`\`json code block.`;
 
+// Modo económico: sin búsqueda web nueva; se evalúa con la evidencia ya verificada al descubrir el tema.
+export const RESEARCH_SYSTEM_ECONOMY = `You are a market researcher for a portfolio of free web tools monetized with display ads.
+You have no web access in this step: judge from the evidence and verified sources provided (found by an earlier web search) and from your own knowledge.
+Be realistic: recommend "no_go" when the need is not real, the space is obviously dominated by strong sites, maintenance is heavy, or policies make it unsuitable for AdSense.
+Recommend "go" when there is evidence of demand and a clearly useful, well-made free page in the target language can compete (many non-English niches are under-served).
+Never invent sources, URLs or numbers; leave competitors empty if you do not know them. Finish your answer with one JSON object in a \`\`\`json code block.`;
+
 export function researchPrompt(opp, pageTypes) {
+  const src = (() => { try { return JSON.parse(opp.sources || '[]'); } catch { return []; } })();
   return `Evaluate this opportunity.
 Idea: ${opp.title}
 Proposed page type: ${opp.page_type}
 Keyword: ${opp.keyword || '-'}
 Target country: ${opp.country}; language: ${opp.language}
 Rationale: ${opp.rationale || '-'}
+Verified sources: ${src.length ? src.map(x => `${x.title || ''} <${x.url}>`).join('; ') : '-'}
 Available page types: ${pageTypes.join(', ')}
 
 Return JSON with exactly these keys:

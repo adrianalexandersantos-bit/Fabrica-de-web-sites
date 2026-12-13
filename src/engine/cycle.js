@@ -79,8 +79,10 @@ export async function discover() {
     const categories = q.all('SELECT name FROM categories ORDER BY id').map(c => c.name);
     const sites = siteMarkets();
     if (!sites.length) return { skipped: 'No hay dominios activos' };
+    const eco = !!getSetting('ai.economy_mode');
     const res = await aiCall({ operation: 'discovery', system: DISCOVERY_SYSTEM, webSearch: true, expectJson: true, effort: getSetting('ai.effort_research'), maxTokens: 16000,
-      prompt: discoveryPrompt({ existingCategories: categories, pageTypes: enabledTypes(), primaryCountry: getSetting('markets.primary_country'), international: getSetting('markets.allow_international'), sites }) });
+      maxWebSearches: eco ? Math.min(3, Number(getSetting('ai.max_web_searches')) || 3) : undefined,
+      prompt: discoveryPrompt({ existingCategories: categories, pageTypes: enabledTypes(), primaryCountry: getSetting('markets.primary_country'), international: getSetting('markets.allow_international'), sites, max: eco ? 12 : 8 }) });
     const found = new Set(res.sources.map(s => s.url));
     let accepted = 0; const notes = [];
     for (const p of res.json?.proposals || []) {

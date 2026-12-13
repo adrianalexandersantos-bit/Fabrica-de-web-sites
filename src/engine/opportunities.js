@@ -4,7 +4,7 @@ import { getSetting } from '../lib/settings.js';
 import { logActivity, emit } from '../lib/events.js';
 import { dedupeKey, slugify, topicSimilarity } from '../lib/text.js';
 import { aiCall } from '../ai/provider.js';
-import { RESEARCH_SYSTEM, researchPrompt } from '../ai/prompts.js';
+import { RESEARCH_SYSTEM, RESEARCH_SYSTEM_ECONOMY, researchPrompt } from '../ai/prompts.js';
 import { enabledTypes } from '../pagetypes/registry.js';
 import { scoreOpportunity } from './scoring.js';
 import { registerHandler } from '../queue/worker.js';
@@ -88,7 +88,11 @@ registerHandler('opportunity.research', async ({ opportunityId }, task) => {
   emit('opportunity', { id: opp.id, status: 'researching' });
   const t0 = Date.now();
   try {
-    const res = await aiCall({ operation: 'research', system: RESEARCH_SYSTEM, prompt: researchPrompt(opp, enabledTypes()), webSearch: true, expectJson: true, effort: getSetting('ai.effort_research'), opportunityId: opp.id, maxTokens: 16000 });
+    // Modo económico: sin búsqueda nueva si el descubrimiento ya aportó fuentes verificadas; si no, una sola búsqueda.
+    const eco = !!getSetting('ai.economy_mode') && parseJson(opp.sources, []).length > 0;
+    const oneSearch = !!getSetting('ai.economy_mode') && !eco;
+    const res = await aiCall({ operation: 'research', system: eco ? RESEARCH_SYSTEM_ECONOMY : RESEARCH_SYSTEM, prompt: researchPrompt(opp, enabledTypes()), webSearch: !eco, maxWebSearches: oneSearch ? 1 : undefined, expectJson: true,
+      effort: eco ? 'low' : getSetting('ai.effort_research'), opportunityId: opp.id, maxTokens: eco ? 8000 : 16000 });
     const r = res.json || {};
     const sources = mergeSources(parseJson(opp.sources, []), res.sources);
     const dq = sources.length >= 5 ? 'high' : sources.length >= 2 ? 'medium' : 'low';

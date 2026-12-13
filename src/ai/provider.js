@@ -132,7 +132,7 @@ export function fallbackParams(model) {
 
 export function estimateCost(model, req) {
   const p = priceFor(model);
-  const inTok = Math.ceil(((req.system || '').length + (req.prompt || '').length) / 3.5) + (req.webSearch ? 20000 : 0);
+  const inTok = Math.ceil(((req.system || '').length + (req.prompt || '').length) / 3.5) + (req.webSearch ? 4000 * Number(req.maxWebSearches ?? getSetting('ai.max_web_searches') ?? 5) : 0);
   const outTok = Math.min(req.maxTokens || 16000, 8000);
   return (inTok * p.input + outTok * p.output) / 1e6;
 }
@@ -148,7 +148,7 @@ async function callAnthropic(req, model) {
   const client = anthropicClient();
   const output_config = { effort: req.effort || 'medium' };
   if (req.schema) output_config.format = { type: 'json_schema', schema: req.schema };
-  const tools = req.webSearch ? [{ type: 'web_search_20260318', name: 'web_search', max_uses: Number(getSetting('ai.max_web_searches') || 5) }] : undefined;
+  const tools = req.webSearch ? [{ type: 'web_search_20260318', name: 'web_search', max_uses: Number(req.maxWebSearches ?? getSetting('ai.max_web_searches') ?? 5) || 1 }] : undefined;
   const messages = [{ role: 'user', content: req.prompt }];
   const usage = { input_tokens: 0, output_tokens: 0, cache_read_tokens: 0, cache_write_tokens: 0, web_searches: 0, cost_usd: 0 };
   const sources = new Map();
