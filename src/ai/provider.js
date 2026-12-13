@@ -43,8 +43,14 @@ export function priceFor(model) {
   return table[model] || table[getSetting('ai.model')] || { input: 0, output: 0, cache_read: 0 };
 }
 
+/**
+ * Costo de UNA petición. Algunos modelos (Haiku 5.5) tienen una tarifa más alta cuando el
+ * prompt supera un umbral (`long: { threshold, input, output, cache_read }` en ai.pricing).
+ */
 export function costOf(model, usage) {
-  const p = priceFor(model);
+  let p = priceFor(model);
+  const prompt = (usage.input_tokens || 0) + (usage.cache_read_tokens || 0) + (usage.cache_write_tokens || 0);
+  if (p.long && prompt > (p.long.threshold || Infinity)) p = { ...p, ...p.long };
   const searches = usage.web_searches || 0;
   return ((usage.input_tokens || 0) * p.input + (usage.output_tokens || 0) * p.output
     + (usage.cache_read_tokens || 0) * (p.cache_read ?? p.input * 0.1)
@@ -107,7 +113,7 @@ export async function aiCall(req) {
   const started = Date.now();
   try {
     const out = provider === 'mock' ? await callMock(req, model) : await callAnthropic(req, model);
-    const cost = costOf(out.model, out.usage);
+    const cost = out.usage.cost_usd ?? costOf(out.model, out.usage);
     recordUsage({ provider, model: out.model, operation: req.operation, usage: out.usage, cost, productionId: req.productionId, opportunityId: req.opportunityId });
     return { ...out, cost, durationMs: Date.now() - started };
   } catch (e) {
@@ -116,6 +122,12 @@ export async function aiCall(req) {
     }
     throw e;
   }
+}
+
+/** Respaldo en el servidor ante rechazos: sólo lo aceptan algunos modelos (Haiku 5.5 no). */
+export function fallbackParams(model) {
+  if (/^claude-(sonnet-5-5|opus-5|fable-5|mythos-5)/.test(model)) return { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' };
+  return {};
 }
 
 export function estimateCost(model, req) {
@@ -138,7 +150,7 @@ async function callAnthropic(req, model) {
   if (req.schema) output_config.format = { type: 'json_schema', schema: req.schema };
   const tools = req.webSearch ? [{ type: 'web_search_20260318', name: 'web_search', max_uses: Number(getSetting('ai.max_web_searches') || 5) }] : undefined;
   const messages = [{ role: 'user', content: req.prompt }];
-  const usage = { input_tokens: 0, output_tokens: 0, cache_read_tokens: 0, cache_write_tokens: 0, web_searches: 0 };
+  const usage = { input_tokens: 0, output_tokens: 0, cache_read_tokens: 0, cache_write_tokens: 0, web_searches: 0, cost_usd: 0 };
   const sources = new Map();
   let final = null; let servedModel = model;
 
@@ -147,7 +159,7 @@ async function callAnthropic(req, model) {
       model, max_tokens: req.maxTokens || 32000,
       system: req.system ? [{ type: 'text', text: req.system, cache_control: { type: 'ephemeral' } }] : undefined,
       messages, output_config, tools,
-      betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+      ...fallbackParams(model),
     };
     let msg;
     try {
@@ -162,6 +174,9 @@ async function callAnthropic(req, model) {
     usage.input_tokens += u.input_tokens || 0; usage.output_tokens += u.output_tokens || 0;
     usage.cache_read_tokens += u.cache_read_input_tokens || 0; usage.cache_write_tokens += u.cache_creation_input_tokens || 0;
     usage.web_searches += u.server_tool_use?.web_search_requests || 0;
+    // La tarifa depende del tamaño de cada petición: se calcula por turno, no sobre el total.
+    usage.cost_usd += costOf(servedModel, { input_tokens: u.input_tokens, output_tokens: u.output_tokens, cache_read_tokens: u.cache_read_input_tokens,
+      cache_write_tokens: u.cache_creation_input_tokens, web_searches: u.server_tool_use?.web_search_requests });
     for (const b of msg.content) {
       if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) {
         for (const r of b.content) if (r.url) sources.set(r.url, { url: r.url, title: r.title || r.url, kind: 'web_search' });

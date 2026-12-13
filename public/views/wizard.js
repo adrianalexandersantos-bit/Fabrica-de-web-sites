@@ -3,6 +3,11 @@
 import { get, post, patch } from '../lib/api.js';
 import { h, action, toast } from '../lib/ui.js';
 
+export const MODELS = [
+  { id: 'claude-haiku-5-5', name: 'Haiku 5.5 (recomendado para empezar)', note: 'el más económico: unos 0,05–0,15 USD por página. Calidad correcta y más sencilla.' },
+  { id: 'claude-sonnet-5-5', name: 'Sonnet 5.5', note: 'equilibrado: unos 0,20–0,60 USD por página. Muy buena calidad.' },
+  { id: 'claude-opus-5-5', name: 'Opus 5.5', note: 'la mejor calidad: unos 0,40–1,20 USD por página.' },
+];
 const ORDER = ['security', 'ai', 'domain', 'google', 'link', 'adsense', 'finish'];
 const ext = (url, label) => `<a href="${h(url)}" target="_blank" rel="noopener noreferrer">${h(label)} ↗</a>`;
 const copyBox = (value) => `<span class="copy"><code>${h(value)}</code><button type="button" class="btn sm" data-copy="${h(value)}">Copiar</button></span>`;
@@ -58,11 +63,20 @@ export default async function wizard(view, { navigate }) {
       el.innerHTML = `<h2>2. Conectar Claude (la IA que investiga y construye las páginas)</h2>
         <ol class="guide">
           <li>Entre en ${ext('https://console.anthropic.com/settings/keys', 'Claude Console → API keys')} con su cuenta (o cree una).</li>
-          <li>Añada saldo en ${ext('https://console.anthropic.com/settings/billing', 'Billing')}. Recomendado para empezar: 10–20 USD. El panel nunca gasta más del presupuesto diario y mensual que fije en el último paso.</li>
+          <li>Añada saldo en ${ext('https://console.anthropic.com/settings/billing', 'Billing')}. Es obligatorio: la API se paga por uso, como una tarjeta prepago (la suscripción de claude.ai no incluye saldo de API). Para empezar bastan 5 USD. El panel nunca gasta más del presupuesto diario y mensual que fije en el último paso.</li>
           <li>Pulse <b>Create Key</b>, póngale un nombre (por ejemplo «WebFactory») y copie la clave (empieza por <code>sk-ant-</code>).</li>
           <li>Péguela aquí:</li></ol>
         <form class="row" id="f"><input class="inp" type="password" name="api_key" placeholder="sk-ant-…" autocomplete="off" style="flex:1;min-width:240px"><button class="btn primary">Guardar y probar</button></form>
-        <div id="r" style="margin-top:8px">${s.done ? `<div class="ok small">✔ Claude está conectado (modelo ${h(s.detail.model)}).</div>` : ''}</div>`;
+        <div id="r" style="margin-top:8px">${s.done ? `<div class="ok small">✔ Claude está conectado.</div>` : ''}</div>
+        <h3 style="margin-top:18px">Modelo de IA</h3>
+        <p class="small muted">Puede cambiarlo cuando quiera en IA → Modelo. El gasto real por página aparece en la sección IA.</p>
+        <div class="checks" id="models">${MODELS.map(m => `<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="radio" name="model" value="${m.id}" ${m.id === s.detail.model ? 'checked' : ''}><span><b>${m.name}</b> — ${m.note}</span></label>`).join('')}</div>
+        <div id="mr" class="small"></div>`;
+      el.querySelectorAll('#models input').forEach(i => i.onchange = async () => {
+        await action(() => patch('/api/settings', { 'ai.model': i.value }));
+        s.detail.model = i.value;
+        el.querySelector('#mr').innerHTML = `<span class="ok">✔ Modelo guardado: ${h(MODELS.find(m => m.id === i.value).name)}</span>`;
+      });
       el.querySelector('#f').onsubmit = async (e) => {
         e.preventDefault();
         const key = new FormData(e.target).get('api_key').trim();

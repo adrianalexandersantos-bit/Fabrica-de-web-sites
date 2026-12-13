@@ -14,7 +14,7 @@ export const DEFAULT_SETTINGS = {
   'budget.monthly_usd': 100,
   'setup.completed': false,                 // asistente inicial terminado
   'ai.provider': 'anthropic',
-  'ai.model': 'claude-opus-5-5',
+  'ai.model': 'claude-haiku-5-5',
   'ai.effort_build': 'medium',
   'ai.effort_research': 'medium',
   'ai.max_web_searches': 5,
@@ -22,7 +22,7 @@ export const DEFAULT_SETTINGS = {
   'ai.pricing': {
     'claude-opus-5-5': { input: 4, output: 20, cache_read: 0.2 },
     'claude-sonnet-5-5': { input: 2, output: 10, cache_read: 0.1 },
-    'claude-haiku-5-5': { input: 0.1, output: 0.5, cache_read: 0.01 },
+    'claude-haiku-5-5': { input: 0.1, output: 0.5, cache_read: 0.01, long: { threshold: 100000, input: 0.5, output: 2.5, cache_read: 0.05 } },
     'claude-fable-5-2': { input: 8, output: 40, cache_read: 0.2 },
   },
   'ai.web_search_usd_per_1000': 10,

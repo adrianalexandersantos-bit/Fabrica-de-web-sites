@@ -2,6 +2,7 @@
 import { get, patch } from '../lib/api.js';
 import { h, kpi, fmtN, fmtUsd, fmtDateTime, table, rangeFilter, rangeQs, action, badge } from '../lib/ui.js';
 import { barChart } from '../lib/charts.js';
+import { MODELS } from './wizard.js';
 
 export default async function ai(view, { sub }) {
   if (sub === 'modelo') return modelPage(view);
@@ -30,7 +31,7 @@ async function modelPage(view) {
   const { settings: s } = await get('/api/settings');
   const pricing = s['ai.pricing'] || {};
   view.innerHTML = `<div class="card section"><h2>Modelo y esfuerzo</h2><form class="form" id="mf">
-    <label>Modelo<input class="inp" name="ai.model" value="${h(s['ai.model'])}"></label>
+    <label>Modelo<select class="inp" name="ai.model">${[...MODELS, ...(MODELS.some(m => m.id === s['ai.model']) ? [] : [{ id: s['ai.model'], name: s['ai.model'] }])].map(m => `<option value="${h(m.id)}" ${m.id === s['ai.model'] ? 'selected' : ''}>${h(m.name)}</option>`).join('')}</select></label>
     <label>Esfuerzo al construir<select class="inp" name="ai.effort_build">${['low', 'medium', 'high', 'xhigh', 'max'].map(e => `<option ${e === s['ai.effort_build'] ? 'selected' : ''}>${e}</option>`).join('')}</select></label>
     <label>Esfuerzo al investigar<select class="inp" name="ai.effort_research">${['low', 'medium', 'high', 'xhigh', 'max'].map(e => `<option ${e === s['ai.effort_research'] ? 'selected' : ''}>${e}</option>`).join('')}</select></label>
     <label>Búsquedas web máx. por investigación<input class="inp" type="number" min="0" max="20" name="ai.max_web_searches" value="${s['ai.max_web_searches']}"></label>
